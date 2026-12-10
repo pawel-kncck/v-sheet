@@ -162,6 +162,8 @@ export class EditorManager {
    * @param {Object} [options.cellStyle] - Cell-level style for inheritance
    * @param {Object} [options.styleManager] - StyleManager for resolving styles
    * @param {Array} [options.richText] - Existing rich text runs
+   * @param {boolean} [options.preserveFocus] - Don't place the caret in the
+   *   editor (which would take focus from the currently focused element)
    */
   startEdit(cellId, initialValue = '', triggerKey = null, selectAll = false, options = {}) {
     const cellElement = this.renderer.getCellElement(cellId);
@@ -212,11 +214,18 @@ export class EditorManager {
     // Visual indicator
     cellElement.classList.add('editing');
 
-    // Handle cursor position
-    if (selectAll) {
-      setTimeout(() => this._selectAll(), 0);
+    // Handle cursor position. This must happen synchronously: a key pressed
+    // right after the edit starts (e.g. ArrowLeft after F2) is processed
+    // before any deferred task, and a deferred caret move would then undo it.
+    // Placing a selection inside the contenteditable moves focus to it, so
+    // skip this when the caller wants focus left where it is (e.g. the user is
+    // typing in the formula bar).
+    if (options.preserveFocus) {
+      // Leave focus and selection alone
+    } else if (selectAll) {
+      this._selectAll();
     } else if (!triggerKey) {
-      setTimeout(() => this._moveCursorToEnd(), 0);
+      this._moveCursorToEnd();
     }
 
     Logger.log('EditorManager', `Started edit for ${cellId}`);
@@ -943,6 +952,23 @@ export class EditorManager {
    */
   _removeFormatFromSelection(range, styleChanges) {
     const selection = window.getSelection();
+
+    // Selection lies inside a single styled span (e.g. "World" within
+    // <span bold> World</span>). extractContents() would return bare text with
+    // no span to strip, and re-inserting it back into the same span would leave
+    // it formatted. Split the span instead, giving the selected part the
+    // original style minus the removed properties.
+    const parentSpan = this._getParentSpan(range.commonAncestorContainer);
+    if (parentSpan) {
+      const removal = {};
+      for (const prop in styleChanges) {
+        removal[prop] = (prop === 'bold' || prop === 'italic' ||
+          prop === 'underline' || prop === 'strikethrough') ? false : null;
+      }
+      this._splitSpanAndApplyFormat(range, parentSpan, removal);
+      this.cellEditor.normalize();
+      return;
+    }
 
     // Extract the contents
     const fragment = range.extractContents();

@@ -5,7 +5,7 @@
  * - Formula input field
  * - Synchronization with spreadsheet
  */
-import { INTENTS, createEditStartContext } from './modes/Intents.js';
+import { INTENTS, COMMIT_MOVES, createEditStartContext, createCommitContext } from './modes/Intents.js';
 
 class FormulaBar {
   constructor(fileManager, spreadsheet, formulaHighlighter = null) {
@@ -454,6 +454,29 @@ class FormulaBar {
    * Handle formula input keydown
    */
   handleFormulaKeydown(e) {
+    // Focusing the formula bar put the active cell into an edit mode (the
+    // in-cell editor mirrors what is typed here). Let that mode commit/cancel
+    // so the edit goes through its command and the mode returns to Ready;
+    // committing behind its back would leave the mode stuck in Edit.
+    const modeManager = this.spreadsheet?.modeManager;
+    const editor = this.spreadsheet?.editor;
+    if (modeManager && editor?.isEditing && (e.key === 'Enter' || e.key === 'Escape')) {
+      e.preventDefault();
+      if (e.key === 'Enter') {
+        modeManager.handleIntent(
+          INTENTS.COMMIT,
+          createCommitContext(e.shiftKey ? COMMIT_MOVES.NONE : COMMIT_MOVES.DOWN)
+        );
+      } else {
+        modeManager.handleIntent(INTENTS.CANCEL, null);
+        // The mode restored the cell editor while this input still counted as
+        // being edited, so the input missed that sync; show the cell's value.
+        this.isEditingFormula = false;
+        this.updateFormulaInput(this.spreadsheet.getCellValue?.(this.currentCell));
+      }
+      return;
+    }
+
     if (e.key === 'Enter') {
       e.preventDefault();
       this.commitFormula();

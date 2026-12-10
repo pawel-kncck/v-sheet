@@ -214,14 +214,16 @@ export class ReadyMode extends NavigationMode {
       this._requestModeSwitch('formula', {
         cellId: activeCellId,
         triggerKey: currentValue,
-        startInEditingState: true
+        startInEditingState: true,
+        source: context?.source
       });
     } else {
       // Non-formula cell - use EditMode
       Logger.log(this.getName(), `Edit start (${context.source}) → EditMode`);
       this._requestModeSwitch('edit', {
         cellId: activeCellId,
-        initialValue: currentValue
+        initialValue: currentValue,
+        source: context?.source
       });
     }
 
