@@ -59,7 +59,6 @@ test.describe('Bug: Enter Mode - Backspace Not Working', () => {
     // Type some text (triggers Enter mode)
     await page.keyboard.type('Hello');
     
-    const editor = page.locator('#cell-editor');
     await expectEditorText(page, 'Hello');
 
     // Press backspace - should delete last character
@@ -74,7 +73,6 @@ test.describe('Bug: Enter Mode - Backspace Not Working', () => {
     await page.click('[data-id="A1"]');
     await page.keyboard.type('Test');
     
-    const editor = page.locator('#cell-editor');
     await expectEditorText(page, 'Test');
 
     // Move cursor to beginning and delete forward
@@ -116,7 +114,6 @@ test.describe('Bug: Enter Mode - Arrow Key Exit', () => {
     await page.keyboard.type('Next');
     await expect(statusMode).toHaveText('Enter');
     
-    const editor = page.locator('#cell-editor');
     await expectEditorText(page, 'Next');
   });
 
@@ -157,7 +154,6 @@ test.describe('Bug: Point Mode - Reference Replacement', () => {
     await page.click('[data-id="A1"]');
     await page.keyboard.type('=');
     
-    const editor = page.locator('#cell-editor');
     await expectEditorText(page, '=');
 
     // Arrow right should add B1 reference
@@ -181,7 +177,6 @@ test.describe('Bug: Point Mode - Reference Replacement', () => {
     await page.click('[data-id="A1"]');
     await page.keyboard.type('=');
     
-    const editor = page.locator('#cell-editor');
 
     // Navigate multiple times
     await page.keyboard.press('ArrowRight');
@@ -198,7 +193,6 @@ test.describe('Bug: Point Mode - Reference Replacement', () => {
     await page.click('[data-id="A1"]');
     await page.keyboard.type('=');
 
-    const editor = page.locator('#cell-editor');
 
     // Navigate to B1
     await page.keyboard.press('ArrowRight');
@@ -231,7 +225,6 @@ test.describe('Bug: Point Mode - Mouse Click', () => {
     await page.click('[data-id="A1"]');
     await page.keyboard.type('=');
     
-    const editor = page.locator('#cell-editor');
     await expectEditorText(page, '=');
 
     // Click on D5 - should insert reference
@@ -243,7 +236,6 @@ test.describe('Bug: Point Mode - Mouse Click', () => {
     await page.click('[data-id="A1"]');
     await page.keyboard.type('=');
     
-    const editor = page.locator('#cell-editor');
 
     await page.click('[data-id="B2"]');
     await expectEditorText(page, '=B2');
@@ -257,7 +249,6 @@ test.describe('Bug: Point Mode - Mouse Click', () => {
     await page.click('[data-id="A1"]');
     await page.keyboard.type('=');
     
-    const editor = page.locator('#cell-editor');
 
     await page.click('[data-id="B1"]');
     await expectEditorText(page, '=B1');

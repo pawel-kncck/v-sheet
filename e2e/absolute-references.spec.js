@@ -14,7 +14,6 @@ test.describe('Absolute References - F4 Toggle', () => {
     await page.keyboard.press('F4');
 
     // Then: Formula changes to "=$A$1"
-    const editor = page.locator('#cell-editor');
     await expectEditorText(page, '=$A$1');
   });
 
@@ -62,7 +61,6 @@ test.describe('Absolute References - F4 Toggle', () => {
     await page.keyboard.press('F4');
 
     // Then: Formula changes to "=$A$1+B2" (only A1 affected)
-    const editor = page.locator('#cell-editor');
     await expectEditorText(page, '=$A$1+B2');
   });
 
@@ -75,7 +73,6 @@ test.describe('Absolute References - F4 Toggle', () => {
     await page.keyboard.type('=B1:B3');
 
     // Verify we have the range in the formula
-    const editor = page.locator('#cell-editor');
     await expectEditorText(page, '=B1:B3');
 
     // When: User presses F4 (cursor should be at end after typing)
@@ -116,7 +113,6 @@ test.describe('Absolute References - F4 Toggle', () => {
     await page.keyboard.press('F4');
 
     // Then: Range becomes absolute
-    const editor = page.locator('#cell-editor');
     await expectEditorText(page, '=SUM($A$1:$A$3)');
   });
 });

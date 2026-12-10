@@ -10,7 +10,6 @@ test.describe('PointMode - Backspace', () => {
     await page.locator('[data-id="A1"]').click();
     await page.keyboard.type('=A1+');
 
-    const editor = page.locator('#cell-editor');
     await expectEditorText(page, '=A1+');
 
     // When: User presses Backspace to delete the "+"
@@ -35,7 +34,6 @@ test.describe('PointMode - Backspace', () => {
     // Navigate to select B1
     await page.keyboard.press('ArrowRight');
 
-    const editor = page.locator('#cell-editor');
     await expectEditorText(page, '=B1');
 
     // Type an operator
@@ -61,7 +59,6 @@ test.describe('PointMode - Backspace', () => {
     await page.locator('[data-id="A1"]').click();
     await page.keyboard.type('=B10');
 
-    const editor = page.locator('#cell-editor');
     await expectEditorText(page, '=B10');
 
     // When: User presses Backspace twice

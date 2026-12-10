@@ -190,7 +190,7 @@ function SUMIF(range_or_criteria_range, criteria, sum_range) {
   }
 
   // Parse the criteria
-  const criteriaTest = this._parseCriteria(criteria);
+  const criteriaTest = _parseCriteria.call(this, criteria);
 
   // Sum values where criteria is met
   let sum = 0;
@@ -475,7 +475,7 @@ function COUNTIF(range, criteria) {
   const values = Array.isArray(range) ? range.flat(Infinity) : [range];
 
   // Parse the criteria
-  const criteriaTest = this._parseCriteria(criteria);
+  const criteriaTest = _parseCriteria.call(this, criteria);
 
   // Count values where criteria is met
   let count = 0;
@@ -656,7 +656,7 @@ function AVERAGEIF(range, criteria, average_range) {
     throw new ValueError('AVERAGEIF ranges must be the same size');
   }
 
-  const criteriaTest = this._parseCriteria(criteria);
+  const criteriaTest = _parseCriteria.call(this, criteria);
 
   let sum = 0;
   let count = 0;

@@ -140,7 +140,6 @@ test.describe('Data Entry Test Scenarios', () => {
 
     // Then
     // During editing, content is in the editor, not the cell div
-    const editor = page.locator('#cell-editor');
     await expectEditorText(page, 'Hel');
     await expect(page.locator('#formula-input')).toHaveValue('Hel');
     await expect(page.locator('#status-mode-value')).toHaveText('Enter');
@@ -156,7 +155,6 @@ test.describe('Data Entry Test Scenarios', () => {
 
     // Then
     // During editing, content is in the editor, not the cell div
-    const editor = page.locator('#cell-editor');
     await expectEditorText(page, 'Tes');
   });
 
@@ -211,7 +209,6 @@ test.describe('Data Entry Test Scenarios', () => {
 
     // Should insert in middle: HelXlo
     // During editing, content is in the editor
-    const editor = page.locator('#cell-editor');
     await expectEditorText(page, 'HelXlo');
   });
 

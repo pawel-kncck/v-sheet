@@ -96,7 +96,6 @@ test.describe('New File Creation and Grid Initialization', () => {
     await page.locator('[data-id="A3"]').click();
     await page.keyboard.press('F2');
 
-    const editor = page.locator('#cell-editor');
     await expectEditorText(page, '=A1+A2');
 
     // ===== Cleanup: Delete the test file =====

@@ -71,7 +71,6 @@ test.describe('Formula Bar Sync Issues', () => {
   test('Cell editor and formula bar sync during navigation in PointMode', async ({ page }) => {
     await page.locator('[data-id="A1"]').click();
 
-    const cellEditor = page.locator('#cell-editor');
     const formulaBar = page.locator('#formula-input');
 
     // Start building formula

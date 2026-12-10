@@ -59,7 +59,7 @@ function VLOOKUP(search_key, range, index, range_lookup = false) {
 
     // Exact match comparison
     // Handle type-sensitive comparison
-    if (this._areValuesEqual(searchValue, firstColValue)) {
+    if (_areValuesEqual.call(this, searchValue, firstColValue)) {
       // Return value from the specified column (convert from 1-based to 0-based)
       return range[row][Math.floor(colIndex) - 1];
     }
@@ -153,7 +153,7 @@ function HLOOKUP(search_key, range, index, range_lookup = false) {
     const firstRowValue = firstRow[col];
 
     // Exact match comparison
-    if (this._areValuesEqual(searchValue, firstRowValue)) {
+    if (_areValuesEqual.call(this, searchValue, firstRowValue)) {
       // Return value from the specified row (convert from 1-based to 0-based)
       return range[Math.floor(rowIndex) - 1][col];
     }
@@ -248,7 +248,7 @@ function MATCH(lookup_value, lookup_array, match_type = 1) {
   if (matchMode === 0) {
     // Exact match
     for (let i = 0; i < values.length; i++) {
-      if (this._areValuesEqual(lookup_value, values[i])) {
+      if (_areValuesEqual.call(this, lookup_value, values[i])) {
         return i + 1; // 1-based index
       }
     }
