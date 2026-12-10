@@ -394,6 +394,43 @@ export class EditorManager {
   }
 
   /**
+   * Deletes the selected text, or the character before the caret if nothing
+   * is selected (Backspace semantics). Keeps surrounding formatting spans.
+   * @returns {boolean} True if anything was deleted
+   */
+  deleteBackward() {
+    if (!this.cellEditor) return false;
+    const selection = window.getSelection();
+
+    if (selection.rangeCount && !selection.getRangeAt(0).collapsed &&
+        this.cellEditor.contains(selection.getRangeAt(0).commonAncestorContainer)) {
+      selection.getRangeAt(0).deleteContents();
+    } else {
+      const pos = this.getCursorPosition();
+      if (pos <= 0) return false;
+      const target = this._getTextNodeAtPosition(pos);
+      if (!target || target.offset <= 0) return false;
+
+      const range = document.createRange();
+      range.setStart(target.node, target.offset - 1);
+      range.setEnd(target.node, target.offset);
+      range.deleteContents();
+
+      // Drop a span left empty by the deletion
+      const parent = target.node.parentNode;
+      if (target.node.textContent === '' && parent !== this.cellEditor &&
+          parent?.tagName === 'SPAN' && parent.textContent === '') {
+        parent.remove();
+      }
+      this.setCursorPosition(pos - 1);
+      if (pos - 1 === 0 && !this.cellEditor.textContent) this._moveCursorToEnd();
+    }
+
+    this._handleInput();
+    return true;
+  }
+
+  /**
    * Inserts text at cursor position with active style
    * @private
    */
