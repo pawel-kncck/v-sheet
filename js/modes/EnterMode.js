@@ -152,11 +152,12 @@ export class EnterMode extends NavigationMode {
 
       // Handle DELETE (Backspace/Delete) explicitly
       case INTENTS.DELETE:
-        // Backspace: let contenteditable handle it.
-        // Delete: Enter mode is quick entry with the caret at the end of the
-        // text, where a forward delete would do nothing; per the data-entry
-        // spec (Scenario 4.2) it removes the last character like Backspace.
-        if (context?.key === 'delete' && this._editorManager?.deleteBackward) {
+        // Backspace, and Delete with text after the caret: let the
+        // contenteditable handle it (forward delete).
+        // Delete with the caret at the end of the text (the normal case in
+        // quick entry) would do nothing; per the data-entry spec (Scenario
+        // 4.2) it removes the last character like Backspace.
+        if (context?.key === 'delete' && this._isCaretAtEndWithoutSelection()) {
           this._editorManager.deleteBackward();
           return true;
         }
@@ -352,6 +353,18 @@ export class EnterMode extends NavigationMode {
     this._requestModeSwitch('ready');
 
     return true;
+  }
+
+  /**
+   * Whether the editor has a collapsed caret after the last character.
+   *
+   * @private
+   * @returns {boolean}
+   */
+  _isCaretAtEndWithoutSelection() {
+    const em = this._editorManager;
+    if (!em?.deleteBackward || em.hasSelection?.()) return false;
+    return em.getCursorPosition() >= em.getValue().length;
   }
 
   /**
