@@ -8,13 +8,19 @@ import { expectEditorText } from './helpers/editor.js';
 
 test.describe('Bug: Status Bar Selection Display', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
-    await page.waitForResponse('**/api/recent');
+    // Wait for the file itself, not just /api/recent: loading a file restores
+    // its last active cell, which would otherwise race with the test.
+    await Promise.all([
+      page.waitForResponse((r) => /\/api\/files\/[^/]+$/.test(r.url())),
+      page.goto('/'),
+    ]);
   });
 
   test('status bar should update active cell when navigating with arrow keys', async ({ page }) => {
     // Bug: "the status bar shows correct mode, but the active cell is always A1 and doesn't change"
     const selectionValue = page.locator('#status-selection-value');
+    // The shared backend restores whatever cell the previous test left active.
+    await page.locator('[data-id="A1"]').click();
     await expect(selectionValue).toHaveText('A1');
 
     // Navigate down

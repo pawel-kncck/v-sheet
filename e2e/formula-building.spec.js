@@ -348,9 +348,9 @@ test.describe('Formula Building Scenarios', () => {
     await page.keyboard.type('=A1+');
     await page.keyboard.press('Enter');
 
-    const text = await page.locator('[data-id="B1"]').textContent();
-    // Accepts #NAME? as valid syntax error indicator
-    expect(text).toMatch(/#ERROR!|#VALUE!|#NAME\?/);
+    // Accepts #NAME? as valid syntax error indicator. The result arrives
+    // asynchronously from the formula worker, so poll for it.
+    await expect(page.locator('[data-id="B1"]')).toHaveText(/#ERROR!|#VALUE!|#NAME\?/);
   });
 
   // ===== PointMode to EditMode Transitions =====
