@@ -162,7 +162,8 @@ The formula engine runs in a **Web Worker** (`js/engine/formula-worker.js`) for 
   - `BorderMenu` - Border formatting menu (position, color, style, thickness)
   - `BorderResolver` - Converts border positions (all/outer/inner/...) into per-cell border changes
   - `Toolbar` - Formatting controls (font, colors, alignment)
-  - `TopBarMenu` - Menu bar (File, Edit, Format dropdowns) above the toolbar
+  - `TopBarMenu` - Menu bar (File, Edit, Format, Data, Insert dropdowns) above the toolbar
+  - `NumberFormatter` - Pure display formatting for `style.numberFormat` (applied in `GridRenderer` only; stored values are untouched)
 
 - **Styling** (`js/`)
   - `StyleManager` - Flyweight pattern for style deduplication (central palette)
@@ -178,6 +179,12 @@ The formula engine runs in a **Web Worker** (`js/engine/formula-worker.js`) for 
     - `BorderFormatCommand` - Cell border changes
     - `FillRangeCommand` - Fill handle drag-to-fill
     - `ResizeCommand` - Column/row resizing
+    - `SortRangeCommand` - Sorts rows within a range (delegates writes to `UpdateCellsCommand`)
+    - `InsertDeleteCommand` - Insert/delete rows and columns; rewrites formulas via `js/engine/utils/StructuralRewriter.js` and reloads the worker
+
+- **Import/Export** (`js/io/`)
+  - `csv.js` - Pure CSV parser/serialiser
+  - `csvSheet.js`, `CsvController.js` - CSV import (one undoable step) and export of computed values
 
 - **File Management**
   - `js/file-manager.js` - Client-side API wrapper and state
@@ -313,7 +320,8 @@ Always handle worker responses asynchronously.
   font: { bold, italic, underline, strikethrough, color, size, family },
   fill: { color },
   align: { h: 'left'|'center'|'right', v: 'top'|'middle'|'bottom' },
-  wrap: boolean
+  wrap: boolean,
+  numberFormat: { type: 'general'|'number'|'percent'|'currency'|'date', decimals, thousands, symbol }
 }
 ```
 
