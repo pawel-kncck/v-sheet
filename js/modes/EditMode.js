@@ -62,7 +62,11 @@ export class EditMode extends AbstractMode {
   onEnter(payload) {
     super.onEnter(payload);
 
-    const { cellId, initialValue = '', cursorPosition } = payload || {};
+    const { cellId, initialValue = '', cursorPosition, source } = payload || {};
+
+    // When editing was started by focusing the formula bar, the user is typing
+    // there: the in-cell editor only mirrors the value and must not take focus.
+    const keepFocusInFormulaBar = source === 'formulaBar';
 
     this._editingCellId = cellId;
     this._initialValue = initialValue;
@@ -82,21 +86,20 @@ export class EditMode extends AbstractMode {
       this._editorManager.startEdit(cellId, initialValue, null, false, {
         richText,
         cellStyle,
-        styleManager
+        styleManager,
+        preserveFocus: keepFocusInFormulaBar
       });
 
-      // If cursor position was provided (e.g., transitioning from EnterMode), restore it
-      if (typeof cursorPosition === 'number') {
-        setTimeout(() => {
-          const editor = document.getElementById('cell-editor');
-          if (editor) {
-            editor.setSelectionRange(cursorPosition, cursorPosition);
-          }
-        }, 0);
+      // Focus the editor (unless the user is editing in the formula bar)
+      if (!keepFocusInFormulaBar) {
+        this._editorManager.focus();
       }
 
-      // Focus the editor
-      this._editorManager.focus();
+      // If cursor position was provided (e.g., transitioning from EnterMode),
+      // restore it synchronously so a key pressed right away isn't overridden.
+      if (typeof cursorPosition === 'number' && !keepFocusInFormulaBar) {
+        this._editorManager.setCursorPosition(cursorPosition);
+      }
     }
 
     // Update UI to show edit state

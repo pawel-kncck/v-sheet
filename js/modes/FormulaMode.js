@@ -84,7 +84,11 @@ export class FormulaMode extends NavigationMode {
   onEnter(payload) {
     super.onEnter(payload);
 
-    const { cellId, triggerKey = '=', startInEditingState = false } = payload || {};
+    const { cellId, triggerKey = '=', startInEditingState = false, source } = payload || {};
+
+    // When editing was started by focusing the formula bar, the user is typing
+    // there: the in-cell editor only mirrors the value and must not take focus.
+    const keepFocusInFormulaBar = source === 'formulaBar';
 
     this._formulaCellId = cellId;
     this._baseFormula = triggerKey;
@@ -99,16 +103,16 @@ export class FormulaMode extends NavigationMode {
     // Start editing with the trigger/formula
     if (this._editorManager && cellId) {
       const isSingleChar = triggerKey.length === 1;
-      this._editorManager.startEdit(cellId, triggerKey, isSingleChar ? triggerKey : null);
-      this._editorManager.focus();
+      this._editorManager.startEdit(cellId, triggerKey, isSingleChar ? triggerKey : null, false,
+        { preserveFocus: keepFocusInFormulaBar });
+      if (!keepFocusInFormulaBar) {
+        this._editorManager.focus();
+      }
 
       // For full formulas (e.g., F2 on existing formula), position cursor at end
-      if (!isSingleChar) {
-        setTimeout(() => {
-          // Use EditorManager's setCursorPosition for contenteditable compatibility
-          const len = triggerKey.length;
-          this._editorManager.setCursorPosition(len);
-        }, 0);
+      // (synchronously, so a key pressed right after F2 isn't overridden)
+      if (!isSingleChar && !keepFocusInFormulaBar) {
+        this._editorManager.setCursorPosition(triggerKey.length);
       }
     }
 
@@ -465,6 +469,11 @@ export class FormulaMode extends NavigationMode {
     const newRef = FormulaAdjuster.cycleReferenceFormat(ref);
     const newFormula = formula.substring(0, start) + newRef + formula.substring(end);
     this._editorManager.setValue(newFormula);
+
+    // setValue() replaces the editor's text node, which drops the caret to
+    // position 0. Put it back at the end of the cycled reference so the next
+    // F4 press finds the same reference again (and typing continues there).
+    this._editorManager.setCursorPosition(start + newRef.length);
 
     // Update base formula if in pointing state
     if (this._isPointing) {

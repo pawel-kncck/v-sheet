@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "vitest",
+    "test:run": "vitest run",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage",
     "e2e": "playwright test"

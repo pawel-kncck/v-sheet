@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { expectEditorText } from './helpers/editor.js';
 
 test.describe('Absolute References - F4 Toggle', () => {
   test('F4 cycles A1 → $A$1 in PointMode', async ({ page }) => {
@@ -13,8 +14,7 @@ test.describe('Absolute References - F4 Toggle', () => {
     await page.keyboard.press('F4');
 
     // Then: Formula changes to "=$A$1"
-    const editor = page.locator('#cell-editor');
-    await expect(editor).toHaveValue('=$A$1');
+    await expectEditorText(page, '=$A$1');
   });
 
   test('F4 completes full cycle $A$1 → A$1 → $A1 → A1', async ({ page }) => {
@@ -27,13 +27,13 @@ test.describe('Absolute References - F4 Toggle', () => {
 
     // When: User presses F4 three more times
     await page.keyboard.press('F4');
-    await expect(page.locator('#cell-editor')).toHaveValue('=A$1');
+    await expectEditorText(page, '=A$1');
 
     await page.keyboard.press('F4');
-    await expect(page.locator('#cell-editor')).toHaveValue('=$A1');
+    await expectEditorText(page, '=$A1');
 
     await page.keyboard.press('F4');
-    await expect(page.locator('#cell-editor')).toHaveValue('=A1');
+    await expectEditorText(page, '=A1');
 
     // Then: Cycles through A$1 → $A1 → A1
   });
@@ -61,8 +61,7 @@ test.describe('Absolute References - F4 Toggle', () => {
     await page.keyboard.press('F4');
 
     // Then: Formula changes to "=$A$1+B2" (only A1 affected)
-    const editor = page.locator('#cell-editor');
-    await expect(editor).toHaveValue('=$A$1+B2');
+    await expectEditorText(page, '=$A$1+B2');
   });
 
   test('F4 cycles range reference B1:B3 → $B$1:$B$3 in PointMode', async ({ page }) => {
@@ -74,24 +73,23 @@ test.describe('Absolute References - F4 Toggle', () => {
     await page.keyboard.type('=B1:B3');
 
     // Verify we have the range in the formula
-    const editor = page.locator('#cell-editor');
-    await expect(editor).toHaveValue('=B1:B3');
+    await expectEditorText(page, '=B1:B3');
 
     // When: User presses F4 (cursor should be at end after typing)
     await page.keyboard.press('F4');
 
     // Then: Formula changes to "=$B$1:$B$3" (entire range becomes absolute)
-    await expect(editor).toHaveValue('=$B$1:$B$3');
+    await expectEditorText(page, '=$B$1:$B$3');
 
     // And: Pressing F4 again cycles to next state
     await page.keyboard.press('F4');
-    await expect(editor).toHaveValue('=B$1:B$3');
+    await expectEditorText(page, '=B$1:B$3');
 
     await page.keyboard.press('F4');
-    await expect(editor).toHaveValue('=$B1:$B3');
+    await expectEditorText(page, '=$B1:$B3');
 
     await page.keyboard.press('F4');
-    await expect(editor).toHaveValue('=B1:B3');
+    await expectEditorText(page, '=B1:B3');
   });
 
   test('F4 cycles range reference in EditMode', async ({ page }) => {
@@ -115,8 +113,7 @@ test.describe('Absolute References - F4 Toggle', () => {
     await page.keyboard.press('F4');
 
     // Then: Range becomes absolute
-    const editor = page.locator('#cell-editor');
-    await expect(editor).toHaveValue('=SUM($A$1:$A$3)');
+    await expectEditorText(page, '=SUM($A$1:$A$3)');
   });
 });
 

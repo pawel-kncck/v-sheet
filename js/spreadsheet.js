@@ -6,6 +6,9 @@ import { ResizeCommand } from './history/commands/ResizeCommand.js';
 import { FormatRangeCommand } from './history/commands/FormatRangeCommand.js';
 import { BorderFormatCommand } from './history/commands/BorderFormatCommand.js';
 import { FillRangeCommand } from './history/commands/FillRangeCommand.js';
+import { SortRangeCommand } from './history/commands/SortRangeCommand.js';
+import { InsertDeleteCommand } from './history/commands/InsertDeleteCommand.js';
+import { sortRowOrder } from './engine/utils/RangeSorter.js';
 import { Logger } from './engine/utils/Logger.js';
 import { CellHelpers } from './engine/utils/CellHelpers.js';
 import { BorderResolver } from './ui/BorderResolver.js';
@@ -33,6 +36,9 @@ import { INTENTS, createEditStartContext } from './modes/Intents.js';
 
 // Status Bar
 import { StatusBar } from './status-bar.js';
+
+// CSV import/export
+import { CsvController } from './io/CsvController.js';
 
 export class Spreadsheet {
   constructor(containerId, formulaWorker) {
@@ -81,6 +87,11 @@ export class Spreadsheet {
 
     // Initialize Status Bar (before mode system so it can receive mode updates)
     this.statusBar = new StatusBar(this);
+
+    // Computed cell values as last reported by the formula worker
+    // (used by sorting and CSV export).
+    this.computedValues = new Map();
+    this.csvController = new CsvController(this);
 
     // Initialize Border Menu
     this.borderMenu = new BorderMenu(this);
@@ -190,11 +201,15 @@ export class Spreadsheet {
   }
 
   // ... [loadFromFile method same as before] ...
-  loadFromFile(fileData) {
+  loadFromFile(fileData, { preserveState = false } = {}) {
     if (!fileData) return;
 
-    this.historyManager.clear();
-    this.selectionManager.clear();
+    // preserveState: re-render current data in place (used by structural
+    // edits like insert/delete rows) without clearing history or selection.
+    if (!preserveState) {
+      this.historyManager.clear();
+      this.selectionManager.clear();
+    }
 
     const cells = this.renderer.cellGridContainer.querySelectorAll('.cell');
     cells.forEach(cell => {
@@ -247,6 +262,8 @@ export class Spreadsheet {
         payload: { fileCellData: fileData.cells || {} },
       });
     }
+
+    if (preserveState) return;
 
     // Use setTimeout to ensure DOM is fully ready before selecting
     setTimeout(() => {
@@ -423,6 +440,8 @@ export class Spreadsheet {
       const { type, payload } = event.data;
       if (type === 'updates') {
         Object.entries(payload.updates).forEach(([cellId, value]) => {
+          // Cache computed values (used by sorting and CSV export)
+          this.computedValues.set(cellId, value);
           // Get rich text and style for proper rendering
           const richText = this.fileManager.getCellRichText(cellId);
           const cellStyle = this.fileManager.getCellStyle(cellId);
@@ -974,6 +993,90 @@ export class Spreadsheet {
     this.selectionManager.setActiveCell(newStart);
     this.selectionManager.render();
     this.selectionManager._notifySelectionChange();
+  }
+
+  /**
+   * Sorts the rows of the current selection by the column of the active cell.
+   * Uses the first selection range; does nothing for a single-cell selection.
+   * Formula cells are sorted by their computed value (from worker updates).
+   * @param {'asc'|'desc'} direction
+   */
+  sortSelection(direction = 'asc') {
+    const range = this.selectionManager.ranges?.[0];
+    const active = this.selectionManager.activeCell;
+    if (!range || !active || !this.fileManager) return;
+
+    const minRow = Math.min(range.start.row, range.end.row);
+    const maxRow = Math.max(range.start.row, range.end.row);
+    const minCol = Math.min(range.start.col, range.end.col);
+    const maxCol = Math.max(range.start.col, range.end.col);
+    if (minRow === maxRow && minCol === maxCol) return;
+    if (minRow === maxRow) return; // single row: nothing to reorder
+
+    const keyCol = Math.min(Math.max(active.col, minCol), maxCol);
+    const keyValues = [];
+    for (let row = minRow; row <= maxRow; row++) {
+      const cellId = CellHelpers.buildCellRef(row - 1, keyCol);
+      const raw = this.fileManager.getRawCellValue(cellId);
+      const isFormula = typeof raw === 'string' && raw.startsWith('=');
+      keyValues.push(isFormula ? this.computedValues.get(cellId) : raw);
+    }
+
+    const command = new SortRangeCommand({
+      range: { minRow, maxRow, minCol, maxCol },
+      order: sortRowOrder(keyValues, direction),
+      fileManager: this.fileManager,
+      formulaWorker: this.formulaWorker,
+      renderer: this.renderer
+    });
+    if (command.isNoop()) return;
+    this.historyManager.execute(command);
+  }
+
+  /**
+   * Inserts or deletes rows/columns based on the current selection.
+   * The number of rows/cols affected equals the selection's height/width.
+   * @param {'insert'|'delete'} type
+   * @param {'row'|'col'} axis
+   * @param {'before'|'after'} [where='before'] - insert position relative to selection
+   */
+  insertDelete(type, axis, where = 'before') {
+    const active = this.selectionManager.activeCell;
+    if (!active || !this.fileManager?.currentFile) return;
+    const range = this.selectionManager.ranges?.[0] || { start: active, end: active };
+
+    // Selection rows are 1-based, cols 0-based; command indices are 0-based.
+    const key = axis === 'row' ? 'row' : 'col';
+    const lo = Math.min(range.start[key], range.end[key]);
+    const hi = Math.max(range.start[key], range.end[key]);
+    const lo0 = axis === 'row' ? lo - 1 : lo;
+    const count = hi - lo + 1;
+    const index = type === 'insert' && where === 'after' ? lo0 + count : lo0;
+
+    const command = new InsertDeleteCommand({
+      type, axis, index, count,
+      fileManager: this.fileManager,
+      renderer: this.renderer,
+      reload: (data) => this._reloadAfterStructuralEdit(data),
+    });
+    this.historyManager.execute(command);
+
+    // Keep the selection on the same content for "insert before"; otherwise stay put.
+    const limit = axis === 'row' ? this.renderer.ROWS : this.renderer.COLS - 1;
+    let pos = active[key];
+    if (type === 'insert' && where === 'before') pos += count;
+    pos = Math.min(pos, limit);
+    this.selectionManager.selectCell({ ...active, [key]: pos });
+    this._updateFormulaBar?.();
+  }
+
+  _reloadAfterStructuralEdit(data) {
+    this.computedValues.clear();
+    const defaultsCols = Array(this.renderer.COLS).fill(this.renderer.DEFAULT_COL_WIDTH);
+    const defaultsRows = Array(this.renderer.ROWS).fill(this.renderer.DEFAULT_ROW_HEIGHT);
+    this.renderer.setColumnWidths(data.columnWidths || defaultsCols);
+    this.renderer.setRowHeights(data.rowHeights || defaultsRows);
+    this.loadFromFile(data, { preserveState: true });
   }
 
   _buildCellId(row, col) {

@@ -8,6 +8,19 @@ v-sheet is a modern web spreadsheet application built with vanilla JavaScript an
 
 ## Development Commands
 
+### Setup
+
+```bash
+# Backend (Python 3) - dependencies are in requirements.txt at the repo root
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+
+# Frontend test tooling
+npm ci
+npx playwright install chromium   # only needed for E2E tests
+```
+
 ### Running the Application
 
 ```bash
@@ -17,10 +30,18 @@ python server/app.py
 
 The application will be available at `http://localhost:5000`. The Flask server automatically serves static files and provides the REST API.
 
+Server environment variables (all optional):
+- `PORT` - port to listen on (default `5000`)
+- `FLASK_DEBUG` - `1` (default) enables Flask debug/reload, `0` disables it
+- `VSHEET_DATA_DIR` - where spreadsheet JSON is stored (default `data/` at the repo root)
+
 ### Testing
 
 ```bash
-# Run unit tests (Vitest)
+# Run unit tests once (Vitest)
+npm run test:run
+
+# Run unit tests in watch mode
 npm test
 
 # Run unit tests with UI
@@ -32,6 +53,15 @@ npm run test:coverage
 # Run E2E tests (Playwright - automatically starts Flask server)
 npm run e2e
 ```
+
+E2E environment variables (all optional, read by `playwright.config.js`):
+- `E2E_PORT` - port for the test server (default `5000`)
+- `E2E_PYTHON` - Python interpreter used to start the server (default `./venv/bin/python` if it exists, else `python3`)
+- `PLAYWRIGHT_CHROMIUM_PATH` - use a pre-installed Chromium instead of Playwright's bundled one
+
+Each E2E run starts the server with a fresh temporary `VSHEET_DATA_DIR`, so tests never touch files in `data/`. Outside CI an already-running server on the port is reused (and will use its own data directory).
+
+CI (`.github/workflows/ci.yml`) runs the unit and E2E suites on every push and pull request.
 
 ### Debugging
 
@@ -75,13 +105,17 @@ The application uses a **Mode-based FSM** to manage different interaction states
   - Provides common navigation logic (arrow keys, jump to edge, etc.)
   - Handles clipboard operations (copy/paste/cut)
   - Handles undo/redo
-  - ReadyMode, EnterMode, and PointMode extend this
+  - ReadyMode, EnterMode, and FormulaMode extend this (EditMode extends AbstractMode directly, so arrow keys move the text cursor)
 
 **Implemented Modes:**
+Modes are registered in the `Spreadsheet` constructor (`js/spreadsheet.js`) under the names `ready`, `edit`, `enter` and `formula`.
+
 - **ReadyMode** (`js/modes/ReadyMode.js`) - Default idle/navigation state
-- **EditMode** (`js/modes/EditMode.js`) - In-cell editing with text cursor movement
+- **EditMode** (`js/modes/EditMode.js`) - In-cell editing of non-formula content with text cursor movement
 - **EnterMode** (`js/modes/EnterMode.js`) - Quick entry mode (arrow keys commit and move)
-- **PointMode** (`js/modes/PointMode.js`) - Formula building mode (arrow keys update references)
+- **FormulaMode** (`js/modes/FormulaMode.js`) - Formula building and editing. Has two internal states (`_isPointing`):
+  - *Pointing*: arrow keys/mouse insert or update cell references
+  - *Editing*: arrow keys move the text cursor within the formula
 
 **Key principle**: User interactions flow as: `Raw Event → InputController → Intent + Context → ModeManager → Current Mode → Action`
 
@@ -99,6 +133,8 @@ The formula engine runs in a **Web Worker** (`js/engine/formula-worker.js`) for 
 - **Evaluator** (`js/engine/Evaluator.js`) - Walks AST and computes results
 - **DependencyGraph** (`js/engine/DependencyGraph.js`) - Tracks cell relationships and ensures correct recalculation order
 - **FunctionRegistry** (`js/engine/FunctionRegistry.js`) - Dynamic function lookup (universal parser doesn't hardcode function names)
+- **Function library** (`js/engine/functions/`) - Implementations grouped by category in `math.js`, `logical.js`, `text.js`, `lookup.js`, `datetime.js` and `info.js`; `register.js` registers them all with the FunctionRegistry
+- **Utilities** (`js/engine/utils/`) - `CellHelpers`, `FormulaAdjuster`, `FillPatternDetector`, `FormulaErrors`, `Logger`, `TypeCoercion` (also imported by main-thread code)
 
 **Key principle**: The parser is universal - it recognizes `IDENTIFIER` tokens as potential function names without knowing what they are. The FunctionRegistry provides the implementation at evaluation time.
 
@@ -107,16 +143,27 @@ The formula engine runs in a **Web Worker** (`js/engine/formula-worker.js`) for 
 - **Spreadsheet** (`js/spreadsheet.js`) - Top-level coordinator
   - Wires together all UI modules
   - Manages file loading/persistence
-  - Handles worker communication
-  - Entry point for the application
+  - Handles worker results (`updates` messages)
+  - Constructed by the bootstrap `<script type="module">` in `index.html`, which is the application entry point (it creates the formula worker, `FileManager`, `FormulaBar`, `Toolbar` and `TopBarMenu` and wires them to the `Spreadsheet`)
+
+- **Other top-level modules** (`js/`)
+  - `formula-bar.js` - Formula bar (cell name box, contents input) and file dropdown
+  - `status-bar.js` - Bottom status bar showing current mode and selection
 
 - **UI Modules** (`js/ui/`)
-  - `GridRenderer` - Canvas rendering and DOM management
+  - `GridRenderer` - DOM-based grid rendering (headers and cells are `div` elements; no canvas)
   - `SelectionManager` - Cell/range selection state and rendering
   - `EditorManager` - In-cell editing lifecycle
+  - `InputController` - Keyboard/mouse event gateway (see Mode System)
   - `GridResizer` - Column/row resize interactions
   - `ClipboardManager` - Copy/paste operations (includes styles)
+  - `FillHandle` - Fill handle rendering and drag-to-fill interaction
+  - `FormulaHighlighter` - Colored reference highlighting while building formulas
+  - `BorderMenu` - Border formatting menu (position, color, style, thickness)
+  - `BorderResolver` - Converts border positions (all/outer/inner/...) into per-cell border changes
   - `Toolbar` - Formatting controls (font, colors, alignment)
+  - `TopBarMenu` - Menu bar (File, Edit, Format, Data, Insert dropdowns) above the toolbar
+  - `NumberFormatter` - Pure display formatting for `style.numberFormat` (applied in `GridRenderer` only; stored values are untouched)
 
 - **Styling** (`js/`)
   - `StyleManager` - Flyweight pattern for style deduplication (central palette)
@@ -128,12 +175,21 @@ The formula engine runs in a **Web Worker** (`js/engine/formula-worker.js`) for 
     - `UpdateCellsCommand` - Cell value changes (with optional styles)
     - `MoveRangeCommand` - Drag-to-move cells (preserves styles)
     - `FormatRangeCommand` - Cell formatting changes (undo-able)
+    - `FormatTextCommand` - Text-level (rich text) formatting within a cell
+    - `BorderFormatCommand` - Cell border changes
+    - `FillRangeCommand` - Fill handle drag-to-fill
     - `ResizeCommand` - Column/row resizing
+    - `SortRangeCommand` - Sorts rows within a range (delegates writes to `UpdateCellsCommand`)
+    - `InsertDeleteCommand` - Insert/delete rows and columns; rewrites formulas via `js/engine/utils/StructuralRewriter.js` and reloads the worker
+
+- **Import/Export** (`js/io/`)
+  - `csv.js` - Pure CSV parser/serialiser
+  - `csvSheet.js`, `CsvController.js` - CSV import (one undoable step) and export of computed values
 
 - **File Management**
   - `js/file-manager.js` - Client-side API wrapper and state
   - `server/app.py` - Flask REST API for persistence
-  - Data stored as JSON in `data/files/`
+  - Data stored as JSON in `data/files/` (or `$VSHEET_DATA_DIR/files/`)
 
 ### 4. Data Flow
 
@@ -141,7 +197,7 @@ The formula engine runs in a **Web Worker** (`js/engine/formula-worker.js`) for 
 1. User edits cell → Mode handles commit intent
 2. UpdateCellsCommand created and executed
 3. Command updates FileManager state
-4. FileManager posts message to FormulaWorker
+4. Command posts a message to the FormulaWorker (`setFormula`, `setCellValue` or `clearCell`)
 5. Worker parses, evaluates, updates dependency graph
 6. Worker posts results back to main thread
 7. UI updates with new values
@@ -182,18 +238,23 @@ The formula engine runs in a **Web Worker** (`js/engine/formula-worker.js`) for 
 **Mode Transitions:**
 ```
 Ready → Enter: User types regular character
-Ready → Point: User types formula trigger (=, +, -)
-Ready → Edit: User presses F2 or double-clicks cell
+Ready → Formula: User types formula trigger (=, +, -)
+Ready → Edit: User presses F2 or double-clicks a non-formula cell
+Ready → Formula (editing state): User presses F2 or double-clicks a formula cell
 
-Enter → Ready: User commits with Enter/Tab
+Enter → Ready: User commits with Enter/Tab, or cancels with Escape
 Enter → Edit: User presses F2 for fine-tuning
 Enter → Ready (via navigation): Arrow keys commit then move
 
-Edit → Ready: User commits with Enter/Tab or Escape
+Edit → Ready: User commits with Enter/Tab (or clicks another cell), or cancels with Escape
+Edit → Formula: User types a formula trigger into an empty editor
 
-Point → Edit: User types letters/numbers (for fine-tuning)
-Point → Ready: User commits with Enter/Tab or Escape
-Point → Point: Arrow keys/mouse update formula references
+Formula → Ready: User commits with Enter/Tab, or cancels with Escape
+Formula (internal states, no mode switch):
+  pointing → editing: User types letters/numbers (e.g. function names)
+  editing → pointing: User types an operator (+ - * / ( , : < > = & ^)
+  pointing ↔ editing: F2 toggles
+  pointing: Arrow keys/mouse insert or update formula references
 ```
 
 **When adding new interaction behaviors:**
@@ -213,7 +274,8 @@ Point → Point: Arrow keys/mouse update formula references
 The tokenizer/parser system is designed to be the foundation for future features like:
 - Live formula preview (Epic 7 - Formula Building UX)
 - Syntax highlighting
-- Reference highlighting with colored borders
+
+Reference highlighting with colored borders is already implemented by `FormulaHighlighter` (`js/ui/FormulaHighlighter.js`), which extracts references with its own lightweight matching rather than the engine's parser.
 
 When working with formulas, always use the Web Worker API - never parse formulas on the main thread.
 
@@ -225,8 +287,19 @@ All state-changing operations MUST use the Command Pattern:
 
 ### Web Worker Communication
 The FormulaWorker uses a message-passing protocol:
-- Main thread → Worker: `{ type: 'setValue' | 'deleteCell' | 'loadData', ... }`
-- Worker → Main thread: `{ type: 'updates', cells: {...} }`
+All messages have the shape `{ type, payload }`.
+
+- Main thread → Worker:
+  - `setDebugFlag` - `{ isEnabled }` (sent from `index.html` on startup)
+  - `load` - `{ fileCellData }` (full cell map when a file is loaded)
+  - `setFormula` - `{ cellId, formulaString }`
+  - `setCellValue` - `{ cellId, value }`
+  - `clearCell` - `{ cellId }`
+- Worker → Main thread:
+  - `ready` - worker has loaded (handled in `index.html`)
+  - `updates` - `{ updates: { [cellId]: value } }` (recalculated values)
+  - `loadComplete` - sent after the `updates` for a `load`
+  - `error` - `{ message, stack }`
 
 Always handle worker responses asynchronously.
 
@@ -247,7 +320,8 @@ Always handle worker responses asynchronously.
   font: { bold, italic, underline, strikethrough, color, size, family },
   fill: { color },
   align: { h: 'left'|'center'|'right', v: 'top'|'middle'|'bottom' },
-  wrap: boolean
+  wrap: boolean,
+  numberFormat: { type: 'general'|'number'|'percent'|'currency'|'date', decimals, thousands, symbol }
 }
 ```
 
@@ -322,7 +396,7 @@ StyleManager.resolveStyle(cellStyle, textRunStyle)
 
 ```bash
 # Unit test - Vitest allows filtering by file or test name
-npm test -- Tokenizer.test.js
+npm run test:run -- Tokenizer.test.js
 
 # E2E test - Playwright supports --grep
 npm run e2e -- --grep "formula calculation"
@@ -330,8 +404,8 @@ npm run e2e -- --grep "formula calculation"
 
 ### Adding a New Formula Function
 
-1. Add implementation in `js/engine/functions/math.js` or `logical.js`
-2. Register in `js/engine/functions/register.js`
+1. Add implementation to the matching category file in `js/engine/functions/`: `math.js`, `logical.js`, `text.js`, `lookup.js`, `datetime.js` or `info.js`
+2. Register it by name in `registerFunctions()` in `js/engine/functions/register.js` (`registry.register('NAME', categoryFunctions.NAME)`)
 3. Add tests in `tests/engine/functions/`
 4. No parser changes needed (universal parser)
 
@@ -340,7 +414,7 @@ npm run e2e -- --grep "formula calculation"
 1. Create class extending `AbstractMode` (or `NavigationMode` if navigation is needed) in `js/modes/`
 2. Implement `getName()` and `handleIntent()`
 3. Implement `onEnter()` and `onExit()` if setup/cleanup is needed
-4. Register in ModeManager initialization in `Spreadsheet.js` constructor
+4. Register with `this.modeManager.registerMode('<name>', YourMode)` in the `Spreadsheet` constructor (`js/spreadsheet.js`)
 5. Add tests in `tests/modes/`
 
 ### Debugging the Mode System
@@ -353,7 +427,7 @@ sessionStorage.setItem('vsheet-debug', 'true');
 This will show:
 - Mode transitions: "Entering mode", "Exiting mode"
 - Intent handling: Key presses → Intent names → Mode responses
-- Formula updates in PointMode
+- Formula updates in FormulaMode
 - Selection changes
 
 The ModeManager also exposes `getCurrentModeName()` which can be called from the console to check the current state.

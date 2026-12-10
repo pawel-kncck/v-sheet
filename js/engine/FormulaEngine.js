@@ -246,17 +246,38 @@ class FormulaEngine {
   }
 
   /**
-   * Gets an array of values for a range.
+   * Gets the values for a range as a row-major 2D array.
+   *
+   * Lookup functions (VLOOKUP, HLOOKUP, INDEX, ROWS, COLUMNS, ...) need the
+   * range's shape, so the result is `rows[r][c]`. Aggregate functions
+   * flatten it with `flat(Infinity)`.
+   *
    * @param {string} startCell - e.g., "A1" or "$A$1"
    * @param {string} endCell - e.g., "B2" or "$B$2"
-   * @returns {Array<*>} A 1D array of values.
+   * @returns {Array<Array<*>>} A 2D array of values, one inner array per row.
    */
   getRangeValues(startCell, endCell) {
     // Normalize range endpoints to strip $ markers before expanding
-    const normalizedStart = this.cellHelpers.normalizeCellId(startCell);
-    const normalizedEnd = this.cellHelpers.normalizeCellId(endCell);
-    const cellIds = this.cellHelpers.expandRange(normalizedStart, normalizedEnd);
-    return cellIds.map((id) => this.getCellValue(id));
+    const start = this.cellHelpers.parseCellRef(this.cellHelpers.normalizeCellId(startCell));
+    const end = this.cellHelpers.parseCellRef(this.cellHelpers.normalizeCellId(endCell));
+    if (!start || !end) {
+      throw new Error('Invalid range reference');
+    }
+
+    const minRow = Math.min(start.row, end.row);
+    const maxRow = Math.max(start.row, end.row);
+    const minCol = Math.min(start.col, end.col);
+    const maxCol = Math.max(start.col, end.col);
+
+    const rows = [];
+    for (let r = minRow; r <= maxRow; r++) {
+      const row = [];
+      for (let c = minCol; c <= maxCol; c++) {
+        row.push(this.getCellValue(this.cellHelpers.buildCellId(r, c)));
+      }
+      rows.push(row);
+    }
+    return rows;
   }
 
   // --- Private Helper Methods ---

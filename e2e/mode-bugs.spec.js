@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { expectEditorText } from './helpers/editor.js';
 
 /**
  * E2E tests for UI bugs documented in ui_bugs.md
@@ -7,13 +8,19 @@ import { test, expect } from '@playwright/test';
 
 test.describe('Bug: Status Bar Selection Display', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
-    await page.waitForResponse('**/api/recent');
+    // Wait for the file itself, not just /api/recent: loading a file restores
+    // its last active cell, which would otherwise race with the test.
+    await Promise.all([
+      page.waitForResponse((r) => /\/api\/files\/[^/]+$/.test(r.url())),
+      page.goto('/'),
+    ]);
   });
 
   test('status bar should update active cell when navigating with arrow keys', async ({ page }) => {
     // Bug: "the status bar shows correct mode, but the active cell is always A1 and doesn't change"
     const selectionValue = page.locator('#status-selection-value');
+    // The shared backend restores whatever cell the previous test left active.
+    await page.locator('[data-id="A1"]').click();
     await expect(selectionValue).toHaveText('A1');
 
     // Navigate down
@@ -58,28 +65,26 @@ test.describe('Bug: Enter Mode - Backspace Not Working', () => {
     // Type some text (triggers Enter mode)
     await page.keyboard.type('Hello');
     
-    const editor = page.locator('#cell-editor');
-    await expect(editor).toHaveValue('Hello');
+    await expectEditorText(page, 'Hello');
 
     // Press backspace - should delete last character
     await page.keyboard.press('Backspace');
-    await expect(editor).toHaveValue('Hell');
+    await expectEditorText(page, 'Hell');
 
     await page.keyboard.press('Backspace');
-    await expect(editor).toHaveValue('Hel');
+    await expectEditorText(page, 'Hel');
   });
 
   test('delete key should work in Enter mode', async ({ page }) => {
     await page.click('[data-id="A1"]');
     await page.keyboard.type('Test');
     
-    const editor = page.locator('#cell-editor');
-    await expect(editor).toHaveValue('Test');
+    await expectEditorText(page, 'Test');
 
     // Move cursor to beginning and delete forward
     await page.keyboard.press('Home');
     await page.keyboard.press('Delete');
-    await expect(editor).toHaveValue('est');
+    await expectEditorText(page, 'est');
   });
 });
 
@@ -115,8 +120,7 @@ test.describe('Bug: Enter Mode - Arrow Key Exit', () => {
     await page.keyboard.type('Next');
     await expect(statusMode).toHaveText('Enter');
     
-    const editor = page.locator('#cell-editor');
-    await expect(editor).toHaveValue('Next');
+    await expectEditorText(page, 'Next');
   });
 
   test('arrow right should commit edit and allow typing in next cell', async ({ page }) => {
@@ -156,31 +160,29 @@ test.describe('Bug: Point Mode - Reference Replacement', () => {
     await page.click('[data-id="A1"]');
     await page.keyboard.type('=');
     
-    const editor = page.locator('#cell-editor');
-    await expect(editor).toHaveValue('=');
+    await expectEditorText(page, '=');
 
     // Arrow right should add B1 reference
     await page.keyboard.press('ArrowRight');
-    await expect(editor).toHaveValue('=B1');
+    await expectEditorText(page, '=B1');
 
     // Arrow right again should REPLACE with C1, not append
     await page.keyboard.press('ArrowRight');
-    await expect(editor).toHaveValue('=C1');
+    await expectEditorText(page, '=C1');
 
     // Arrow down should REPLACE with C2
     await page.keyboard.press('ArrowDown');
-    await expect(editor).toHaveValue('=C2');
+    await expectEditorText(page, '=C2');
 
     // Arrow left should REPLACE with B2
     await page.keyboard.press('ArrowLeft');
-    await expect(editor).toHaveValue('=B2');
+    await expectEditorText(page, '=B2');
   });
 
   test('multiple navigations should result in single reference', async ({ page }) => {
     await page.click('[data-id="A1"]');
     await page.keyboard.type('=');
     
-    const editor = page.locator('#cell-editor');
 
     // Navigate multiple times
     await page.keyboard.press('ArrowRight');
@@ -190,31 +192,30 @@ test.describe('Bug: Point Mode - Reference Replacement', () => {
     await page.keyboard.press('ArrowDown');
     
     // Should only have one reference: D3 (not =B1C1D1D2D3)
-    await expect(editor).toHaveValue('=D3');
+    await expectEditorText(page, '=D3');
   });
 
   test('operator should lock reference and allow new pointing', async ({ page }) => {
     await page.click('[data-id="A1"]');
     await page.keyboard.type('=');
 
-    const editor = page.locator('#cell-editor');
 
     // Navigate to B1
     await page.keyboard.press('ArrowRight');
-    await expect(editor).toHaveValue('=B1');
+    await expectEditorText(page, '=B1');
 
     // Type operator to lock the reference
     await page.keyboard.type('+');
-    await expect(editor).toHaveValue('=B1+');
+    await expectEditorText(page, '=B1+');
 
     // After typing operator, navigation resets to editing cell (A1)
     // So ArrowRight from A1 goes to B1, not C1
     await page.keyboard.press('ArrowRight');
-    await expect(editor).toHaveValue('=B1+B1');
+    await expectEditorText(page, '=B1+B1');
 
     // Navigate more - should replace only the second reference
     await page.keyboard.press('ArrowDown');
-    await expect(editor).toHaveValue('=B1+B2');
+    await expectEditorText(page, '=B1+B2');
   });
 });
 
@@ -230,42 +231,39 @@ test.describe('Bug: Point Mode - Mouse Click', () => {
     await page.click('[data-id="A1"]');
     await page.keyboard.type('=');
     
-    const editor = page.locator('#cell-editor');
-    await expect(editor).toHaveValue('=');
+    await expectEditorText(page, '=');
 
     // Click on D5 - should insert reference
     await page.click('[data-id="D5"]');
-    await expect(editor).toHaveValue('=D5');
+    await expectEditorText(page, '=D5');
   });
 
   test('clicking multiple cells should replace reference', async ({ page }) => {
     await page.click('[data-id="A1"]');
     await page.keyboard.type('=');
     
-    const editor = page.locator('#cell-editor');
 
     await page.click('[data-id="B2"]');
-    await expect(editor).toHaveValue('=B2');
+    await expectEditorText(page, '=B2');
 
     // Click on C3 - should replace, not append
     await page.click('[data-id="C3"]');
-    await expect(editor).toHaveValue('=C3');
+    await expectEditorText(page, '=C3');
   });
 
   test('click after operator should add new reference', async ({ page }) => {
     await page.click('[data-id="A1"]');
     await page.keyboard.type('=');
     
-    const editor = page.locator('#cell-editor');
 
     await page.click('[data-id="B1"]');
-    await expect(editor).toHaveValue('=B1');
+    await expectEditorText(page, '=B1');
 
     await page.keyboard.type('*');
-    await expect(editor).toHaveValue('=B1*');
+    await expectEditorText(page, '=B1*');
 
     await page.click('[data-id="C1"]');
-    await expect(editor).toHaveValue('=B1*C1');
+    await expectEditorText(page, '=B1*C1');
   });
 });
 
@@ -293,11 +291,11 @@ test.describe('Bug: Edit Mode - Double Click', () => {
     
     const editor = page.locator('#cell-editor');
     await expect(editor).toBeVisible();
-    await expect(editor).toHaveValue('Hello');
+    await expectEditorText(page, 'Hello');
     
     // Should be able to type additional content
     await page.keyboard.type(' World');
-    await expect(editor).toHaveValue('Hello World');
+    await expectEditorText(page, 'Hello World');
   });
 
   test('arrow keys in Edit mode should move cursor, not cell selection', async ({ page }) => {
@@ -447,7 +445,7 @@ test.describe('Bug: Edit Mode - Enter Key Trigger', () => {
     
     const editor = page.locator('#cell-editor');
     await expect(editor).toBeVisible();
-    await expect(editor).toHaveValue('Content');
+    await expectEditorText(page, 'Content');
   });
 
   test('F2 should enter Edit mode', async ({ page }) => {
@@ -467,7 +465,7 @@ test.describe('Bug: Edit Mode - Enter Key Trigger', () => {
     
     const editor = page.locator('#cell-editor');
     await expect(editor).toBeVisible();
-    await expect(editor).toHaveValue('Test Content');
+    await expectEditorText(page, 'Test Content');
   });
 });
 

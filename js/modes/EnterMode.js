@@ -152,7 +152,15 @@ export class EnterMode extends NavigationMode {
 
       // Handle DELETE (Backspace/Delete) explicitly
       case INTENTS.DELETE:
-        // In EnterMode, let contenteditable handle deletion
+        // Backspace, and Delete with text after the caret: let the
+        // contenteditable handle it (forward delete).
+        // Delete with the caret at the end of the text (the normal case in
+        // quick entry) would do nothing; per the data-entry spec (Scenario
+        // 4.2) it removes the last character like Backspace.
+        if (context?.key === 'delete' && this._isCaretAtEndWithoutSelection()) {
+          this._editorManager.deleteBackward();
+          return true;
+        }
         return false;
 
       // Clipboard operations - let contenteditable handle them
@@ -348,6 +356,18 @@ export class EnterMode extends NavigationMode {
   }
 
   /**
+   * Whether the editor has a collapsed caret after the last character.
+   *
+   * @private
+   * @returns {boolean}
+   */
+  _isCaretAtEndWithoutSelection() {
+    const em = this._editorManager;
+    if (!em?.deleteBackward || em.hasSelection?.()) return false;
+    return em.getCursorPosition() >= em.getValue().length;
+  }
+
+  /**
    * Handles EDIT_START intent (F2).
    *
    * Switches to EditMode for fine-tuning the entry.
@@ -363,8 +383,9 @@ export class EnterMode extends NavigationMode {
     const currentValue = this._editorManager.getValue();
 
     // Preserve cursor position when transitioning to EditMode
-    const editor = document.getElementById('cell-editor');
-    const cursorPosition = editor ? editor.selectionStart : currentValue.length;
+    const cursorPosition = typeof this._editorManager.getCursorPosition === 'function'
+      ? this._editorManager.getCursorPosition()
+      : currentValue.length;
 
     Logger.log(this.getName(), `Switching to EditMode for fine-tuning`);
 

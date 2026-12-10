@@ -142,3 +142,17 @@ describe('FormulaAdjuster', () => {
     });
   });
 });
+
+describe('FormulaAdjuster string literals', () => {
+  it('keeps the quotes around string literals', () => {
+    expect(FormulaAdjuster.adjustFormula('=A2&"!"', 2, 0)).toBe('=A4&"!"');
+  });
+
+  it('does not adjust reference-like text inside strings', () => {
+    expect(FormulaAdjuster.adjustFormula('=IF(A1="B2",1,0)', 1, 1)).toBe('=IF(B2="B2",1,0)');
+  });
+
+  it('re-escapes quotes inside string literals', () => {
+    expect(FormulaAdjuster.adjustFormula('=A1&"a\\"b"', 1, 0)).toBe('=A2&"a\\"b"');
+  });
+});

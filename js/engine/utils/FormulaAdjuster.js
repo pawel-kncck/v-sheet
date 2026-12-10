@@ -32,6 +32,9 @@ class FormulaAdjuster {
         } else {
           result += token.value;
         }
+      } else if (token.type === 'STRING') {
+        // The tokenizer strips the quotes and unescapes; put them back.
+        result += '"' + String(token.value).replace(/[\\"]/g, '\\$&') + '"';
       } else {
         result += token.value;
       }

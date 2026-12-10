@@ -1,4 +1,5 @@
 import { Logger } from '../engine/utils/Logger.js';
+import { formatValue, isNumericValue } from './NumberFormatter.js';
 
 export class GridRenderer {
   constructor(container, config = {}) {
@@ -76,17 +77,23 @@ export class GridRenderer {
     const displayValue = value === undefined || value === null ? '' : value;
 
     // Check if we have rich text runs to render
-    if (richText && richText.length > 0 && styleManager && displayValue) {
+    const isRich = !!(richText && richText.length > 0 && styleManager && displayValue);
+    if (isRich) {
       this._renderRichTextContent(cell, displayValue, richText, cellStyle, styleManager);
+      delete cell.dataset.rawValue;
     } else {
-      // Plain text rendering (existing behavior)
-      cell.textContent = displayValue;
+      // Plain text rendering; apply display-only number format if the style has one.
+      // The raw value is kept in data-raw-value so updateCellStyle can re-format.
+      cell.dataset.rawValue = String(displayValue);
+      cell.textContent = formatValue(displayValue, cellStyle?.numberFormat);
     }
 
     // Apply automatic alignment based on content type
     // Numbers align right, text aligns left
     // This will be overridden if updateCellStyle is called with explicit alignment
-    if (displayValue && String(displayValue).trim() !== '') {
+    if (!isRich && cellStyle?.numberFormat && isNumericValue(displayValue)) {
+      cell.style.textAlign = 'right';
+    } else if (displayValue && String(displayValue).trim() !== '') {
       const strValue = String(displayValue).trim();
       // A value is a number if it can be parsed as a number AND
       // the parsed number converts back to the same string (to avoid "123abc" -> 123)
@@ -213,10 +220,18 @@ export class GridRenderer {
     // Reset borders
     this._clearCellBorders(cell);
 
+    // Re-apply display-only number format from the stored raw value (plain-text cells only)
+    const rawValue = cell.dataset.rawValue;
+    if (rawValue !== undefined && !cell.querySelector('span')) {
+      cell.textContent = formatValue(rawValue, style?.numberFormat);
+    }
+
     // Apply automatic alignment based on content type (before explicit styles)
     // Numbers align right, text aligns left
     const cellText = cell.textContent;
-    if (cellText && cellText.trim() !== '') {
+    if (rawValue !== undefined && style?.numberFormat && isNumericValue(rawValue)) {
+      cell.style.textAlign = 'right';
+    } else if (cellText && cellText.trim() !== '') {
       const strValue = cellText.trim();
       // A value is a number if it can be parsed as a number AND
       // the parsed number converts back to the same string (to avoid "123abc" -> 123)
