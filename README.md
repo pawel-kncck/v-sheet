@@ -15,13 +15,14 @@ This application implements core features expected from a modern spreadsheet.
   - All calculations run in a dedicated **Web Worker** (`js/engine/formula-worker.js`) to keep the UI fast and responsive.
   - Includes a full **Tokenizer**, **Parser**, and **Evaluator** to handle complex formulas.
   - A robust **Dependency Graph** manages all cell relationships, ensuring only affected cells are recalculated.
-  - Supports built-in functions like `SUM` and `IF`.
+  - Ships with 100+ built-in functions across math, logical, text, lookup, date/time and info categories (e.g. `SUM`, `IF`, `VLOOKUP`, `TEXTJOIN`).
+  - Absolute/relative references (`$A$1`, `A$1`, `$A1`); press `F4` while building a formula to cycle through them.
 
 - **History Management (Undo/Redo):**
 
   - Full support for undo (`Ctrl+Z`) and redo (`Ctrl+Y`) for all major actions.
   - Built using the **Command Pattern** to make operations atomic and reversible.
-  - Tracks cell edits, multi-cell clears, and paste operations.
+  - Tracks cell edits, multi-cell clears, paste, drag-to-move, fill, resizing, and cell/text/border formatting.
 
 - **Persistent File Management:**
 
@@ -42,6 +43,13 @@ This application implements core features expected from a modern spreadsheet.
     - `Shift + Click` to extend selection.
     - `Cmd/Ctrl + Click` to add multiple, non-contiguous selections.
     - Click headers to select entire columns or rows.
+
+- **Formatting:**
+
+  - Cell-level formatting from the toolbar (font, colors, alignment, wrap) and `Ctrl/Cmd + B` / `Ctrl/Cmd + I`.
+  - Text-level (rich text) formatting of selected characters while editing a cell.
+  - Cell borders via the border menu.
+  - **Fill Handle:** drag the handle at the corner of a selection to fill or extend a series.
 
 - **Integrated UI:**
 
@@ -70,7 +78,7 @@ You will need the following installed on your system:
 
 - Python 3.x
 - `pip` (Python package installer)
-- Node.js and `npm` (for testing)
+- Node.js (LTS) and `npm` (for testing)
 
 ### 1\. Set Up the Environment
 
@@ -81,7 +89,7 @@ First, set up and activate a Python virtual environment to manage dependencies.
 cd v-sheet
 
 # Create a virtual environment
-python -m venv venv
+python3 -m venv venv
 
 # Activate the environment
 # On macOS/Linux:
@@ -95,11 +103,14 @@ venv\Scripts\activate
 Install the required Python packages for the backend server and Node.js packages for the testing framework.
 
 ```bash
-# Install Python requirements
-pip install -r server/requirements.txt
+# Install Python requirements (Flask, Flask-CORS)
+pip install -r requirements.txt
 
-# Install Node.js dev dependencies
-npm install
+# Install Node.js dev dependencies (exact versions from package-lock.json)
+npm ci
+
+# Download the Chromium build used by the E2E tests
+npx playwright install chromium
 ```
 
 ### 3\. Run the Application
@@ -112,6 +123,14 @@ python server/app.py
 ```
 
 You should see output indicating the server is running, storing data in the `data/files` directory, and listening on `http://localhost:5000`.
+
+The server reads these optional environment variables:
+
+| Variable          | Default        | Purpose                                              |
+| ----------------- | -------------- | ---------------------------------------------------- |
+| `PORT`            | `5000`         | Port to listen on.                                   |
+| `FLASK_DEBUG`     | `1`            | Set to `0` to disable Flask debug mode/auto-reload.  |
+| `VSHEET_DATA_DIR` | `data/`        | Directory where spreadsheet JSON files are stored.   |
 
 ### 4\. Access v-sheet
 
@@ -130,6 +149,10 @@ The project is configured with both unit and E2E tests.
 
   - Run all unit tests once:
     ```bash
+    npm run test:run
+    ```
+  - Run unit tests in watch mode:
+    ```bash
     npm test
     ```
   - Run unit tests in watch mode with a UI:
@@ -139,11 +162,18 @@ The project is configured with both unit and E2E tests.
 
 - **End-to-End Tests (Playwright):**
 
-  - The Playwright configuration is set up to **automatically start the Flask server** for you.
-  - Run all E2E tests (this will open a browser):
+  - The Playwright configuration is set up to **automatically start the Flask server** for you, using a fresh temporary data directory for each run (your files in `data/` are never touched).
+  - Run all E2E tests (headless Chromium):
     ```bash
     npm run e2e
     ```
+  - Optional environment variables:
+    - `E2E_PORT` – port for the test server (default `5000`).
+    - `E2E_PYTHON` – Python interpreter used to start the server (default `./venv/bin/python` if it exists, otherwise `python3`).
+    - `PLAYWRIGHT_CHROMIUM_PATH` – path to a pre-installed Chromium to use instead of Playwright's bundled browser.
+  - Outside CI, a server already running on the port is reused.
+
+- **Continuous Integration:** GitHub Actions (`.github/workflows/ci.yml`) runs the unit and E2E suites on every push and pull request.
 
 ---
 
@@ -169,6 +199,7 @@ To disable debug logs, run: `sessionStorage.removeItem('vsheet-debug')` and relo
 
 ```
 v-sheet/
+├── .github/workflows/ci.yml  # GitHub Actions: unit + E2E tests
 ├── css/
 │   └── spreadsheet.css       # All styles for the grid and UI
 ├── data/                     # (Created by server) Default data storage
@@ -176,31 +207,38 @@ v-sheet/
 ├── e2e/                      # Playwright E2E tests
 ├── js/
 │   ├── engine/               # Core formula engine
-│   │   ├── functions/        # Built-in functions (SUM, IF, etc.)
+│   │   ├── functions/        # Built-in functions by category (math, logical, text, lookup, datetime, info) + register.js
 │   │   ├── parser/           # Tokenizer and Parser
-│   │   ├── utils/            # CellHelpers, Logger, TypeCoercion
+│   │   ├── utils/            # CellHelpers, FormulaAdjuster, FillPatternDetector, FormulaErrors, Logger, TypeCoercion
 │   │   ├── DependencyGraph.js
 │   │   ├── Evaluator.js
 │   │   ├── FormulaEngine.js
+│   │   ├── FunctionRegistry.js
 │   │   └── formula-worker.js # Main worker script
 │   ├── history/              # Undo/Redo (Command Pattern)
 │   │   └── commands/
-│   ├── spreadsheet.js        # Core grid logic (selection, resizing, rendering)
+│   ├── modes/                # Interaction state machine (Ready, Edit, Enter, Formula modes)
+│   ├── ui/                   # Grid rendering, selection, editor, input, clipboard, toolbar, menus
+│   ├── spreadsheet.js        # Top-level coordinator wiring the UI modules, modes and worker
+│   ├── StyleManager.js       # Shared style palette (Flyweight)
 │   ├── file-manager.js       # Client-side API and file state management
-│   └── formula-bar.js        # UI logic for the top bar and file dropdown
+│   ├── formula-bar.js        # UI logic for the top bar and file dropdown
+│   └── status-bar.js         # Bottom status bar (current mode, selection)
 ├── server/
-│   ├── app.py                # Flask backend server (API & file serving)
-│   └── requirements.txt      # Python dependencies
+│   └── app.py                # Flask backend server (API & file serving)
 ├── tests/                    # Vitest unit tests
 │   ├── engine/
-│   └── history/
+│   ├── history/
+│   ├── modes/
+│   └── ui/
 │
 ├── .gitignore
-├── index.html                # Main application HTML structure
+├── index.html                # Main application HTML structure and bootstrap script
 ├── package.json              # Node.js dependencies and scripts
 ├── package-lock.json
 ├── playwright.config.js      # E2E test configuration
 ├── README.md                 # Project documentation (this file)
+├── requirements.txt          # Python dependencies
 └── vitest.config.js          # Unit test configuration
 ```
 

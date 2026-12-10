@@ -20,7 +20,12 @@ if (!process.env.E2E_DATA_DIR) {
 export default defineConfig({
   testDir: './e2e',
 
-  reporter: process.env.CI ? 'dot' : 'list',
+  // One retry in CI so a trace is recorded for anything that fails twice.
+  retries: process.env.CI ? 1 : 0,
+
+  reporter: process.env.CI
+    ? [['dot'], ['html', { open: 'never' }]]
+    : 'list',
 
   use: {
     baseURL: `http://127.0.0.1:${port}`,

@@ -252,12 +252,6 @@ def health_check():
     return jsonify({'status': 'healthy', 'service': 'v-sheet-backend'}), 200
 
 
-@app.route('/test-history-manual.html')
-def serve_test():
-    """Serve the test file"""
-    return send_from_directory('..', 'test-history-manual.html')
-
-
 if __name__ == '__main__':
     print(f"Data directory: {DATA_DIR}")
     print(f"Files will be stored in: {FILES_DIR}")
