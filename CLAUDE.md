@@ -8,6 +8,19 @@ v-sheet is a modern web spreadsheet application built with vanilla JavaScript an
 
 ## Development Commands
 
+### Setup
+
+```bash
+# Backend (Python 3) - dependencies are in requirements.txt at the repo root
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+
+# Frontend test tooling
+npm ci
+npx playwright install chromium   # only needed for E2E tests
+```
+
 ### Running the Application
 
 ```bash
@@ -17,10 +30,18 @@ python server/app.py
 
 The application will be available at `http://localhost:5000`. The Flask server automatically serves static files and provides the REST API.
 
+Server environment variables (all optional):
+- `PORT` - port to listen on (default `5000`)
+- `FLASK_DEBUG` - `1` (default) enables Flask debug/reload, `0` disables it
+- `VSHEET_DATA_DIR` - where spreadsheet JSON is stored (default `data/` at the repo root)
+
 ### Testing
 
 ```bash
-# Run unit tests (Vitest)
+# Run unit tests once (Vitest)
+npm run test:run
+
+# Run unit tests in watch mode
 npm test
 
 # Run unit tests with UI
@@ -32,6 +53,15 @@ npm run test:coverage
 # Run E2E tests (Playwright - automatically starts Flask server)
 npm run e2e
 ```
+
+E2E environment variables (all optional, read by `playwright.config.js`):
+- `E2E_PORT` - port for the test server (default `5000`)
+- `E2E_PYTHON` - Python interpreter used to start the server (default `./venv/bin/python` if it exists, else `python3`)
+- `PLAYWRIGHT_CHROMIUM_PATH` - use a pre-installed Chromium instead of Playwright's bundled one
+
+Each E2E run starts the server with a fresh temporary `VSHEET_DATA_DIR`, so tests never touch files in `data/`. Outside CI an already-running server on the port is reused (and will use its own data directory).
+
+CI (`.github/workflows/ci.yml`) runs the unit and E2E suites on every push and pull request.
 
 ### Debugging
 

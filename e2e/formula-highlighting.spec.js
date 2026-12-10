@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { expectEditorText } from './helpers/editor.js';
 
 test.describe('Formula Highlighting', () => {
   test('displays colored borders for cell references in formulas', async ({ page }) => {
@@ -121,7 +122,7 @@ test.describe('Formula Highlighting', () => {
 
     // When: User presses arrow to add reference
     await page.keyboard.press('ArrowRight'); // Selects B1
-    await expect(page.locator('#cell-editor')).toHaveValue('=B1');
+    await expectEditorText(page, '=B1');
 
     // Then: Border should appear on B1
     const borders = page.locator('.formula-reference-border');
@@ -131,7 +132,7 @@ test.describe('Formula Highlighting', () => {
     await page.keyboard.type('+');
     await page.keyboard.press('ArrowRight'); // From A1 -> B1
     await page.keyboard.press('ArrowRight'); // From B1 -> C1
-    await expect(page.locator('#cell-editor')).toHaveValue('=B1+C1');
+    await expectEditorText(page, '=B1+C1');
 
     // Then: Two borders should appear
     await expect(borders).toHaveCount(2);
@@ -147,7 +148,7 @@ test.describe('Formula Highlighting', () => {
 
     // When: User clicks on a cell to add reference
     await page.locator('[data-id="D5"]').click();
-    await expect(page.locator('#cell-editor')).toHaveValue('=D5');
+    await expectEditorText(page, '=D5');
 
     // Then: Border should appear on D5
     const borders = page.locator('.formula-reference-border');
@@ -156,7 +157,7 @@ test.describe('Formula Highlighting', () => {
     // When: User types operator and clicks another cell
     await page.keyboard.type('*');
     await page.locator('[data-id="E10"]').click();
-    await expect(page.locator('#cell-editor')).toHaveValue('=D5*E10');
+    await expectEditorText(page, '=D5*E10');
 
     // Then: Two borders should appear
     await expect(borders).toHaveCount(2);

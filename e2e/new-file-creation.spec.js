@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { expectEditorText } from './helpers/editor.js';
 
 test.describe('New File Creation and Grid Initialization', () => {
   test('Creates new file, verifies grid alignment and active cell, then performs basic data entry with formula', async ({ page }) => {
@@ -96,7 +97,7 @@ test.describe('New File Creation and Grid Initialization', () => {
     await page.keyboard.press('F2');
 
     const editor = page.locator('#cell-editor');
-    await expect(editor).toHaveValue('=A1+A2');
+    await expectEditorText(page, '=A1+A2');
 
     // ===== Cleanup: Delete the test file =====
     // Press Escape to exit edit mode

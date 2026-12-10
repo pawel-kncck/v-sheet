@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { expectEditorText } from './helpers/editor.js';
 
 test.describe('Editor Resize', () => {
   test('editor resizes when adding cell references via arrow keys in PointMode', async ({ page }) => {
@@ -17,7 +18,7 @@ test.describe('Editor Resize', () => {
 
     // When: User presses arrow keys to add cell references
     await page.keyboard.press('ArrowRight'); // Selects B1
-    await expect(editor).toHaveValue('=B1');
+    await expectEditorText(page, '=B1');
 
     // Get width after first reference
     const widthAfterB1 = await editor.evaluate(el => el.offsetWidth);
@@ -25,12 +26,12 @@ test.describe('Editor Resize', () => {
 
     // Type an operator (arrow keys reset to editing cell after operator)
     await page.keyboard.type('+');
-    await expect(editor).toHaveValue('=B1+');
+    await expectEditorText(page, '=B1+');
 
     // Navigate from editing cell (A1) with arrow key
     await page.keyboard.press('ArrowRight'); // From A1 -> B1
     await page.keyboard.press('ArrowRight'); // From B1 -> C1
-    await expect(editor).toHaveValue('=B1+C1');
+    await expectEditorText(page, '=B1+C1');
 
     // Get width after full formula - should be at least as wide
     const widthAfterFormula = await editor.evaluate(el => el.offsetWidth);
@@ -53,7 +54,7 @@ test.describe('Editor Resize', () => {
 
     // When: User clicks on a cell to add reference
     await page.locator('[data-id="D5"]').click();
-    await expect(editor).toHaveValue('=D5');
+    await expectEditorText(page, '=D5');
 
     // Get width after reference
     const widthAfterD5 = await editor.evaluate(el => el.offsetWidth);
@@ -61,11 +62,11 @@ test.describe('Editor Resize', () => {
 
     // Type an operator
     await page.keyboard.type('*');
-    await expect(editor).toHaveValue('=D5*');
+    await expectEditorText(page, '=D5*');
 
     // Click another cell
     await page.locator('[data-id="E10"]').click();
-    await expect(editor).toHaveValue('=D5*E10');
+    await expectEditorText(page, '=D5*E10');
 
     // Get width after full formula - should be at least as wide
     const widthAfterFormula = await editor.evaluate(el => el.offsetWidth);
@@ -84,17 +85,17 @@ test.describe('Editor Resize', () => {
 
     // When: User navigates to select a cell
     await page.keyboard.press('ArrowRight'); // Select B1
-    await expect(editor).toHaveValue('=SUM(B1');
+    await expectEditorText(page, '=SUM(B1');
 
     const widthAfterB1 = await editor.evaluate(el => el.offsetWidth);
 
     // Type colon to start range
     await page.keyboard.type(':');
-    await expect(editor).toHaveValue('=SUM(B1:');
+    await expectEditorText(page, '=SUM(B1:');
 
     // Click on end cell to complete range
     await page.locator('[data-id="D5"]').click();
-    await expect(editor).toHaveValue('=SUM(B1:D5');
+    await expectEditorText(page, '=SUM(B1:D5');
 
     // Width should have increased for the range
     const widthAfterRange = await editor.evaluate(el => el.offsetWidth);
@@ -102,7 +103,7 @@ test.describe('Editor Resize', () => {
 
     // Close the function
     await page.keyboard.type(')');
-    await expect(editor).toHaveValue('=SUM(B1:D5)');
+    await expectEditorText(page, '=SUM(B1:D5)');
 
     // Width should accommodate full formula
     const finalWidth = await editor.evaluate(el => el.offsetWidth);
@@ -122,7 +123,7 @@ test.describe('Editor Resize', () => {
 
     // Add reference via arrow key
     await page.keyboard.press('ArrowRight'); // B1
-    await expect(editor).toHaveValue('=AVERAGE(B1');
+    await expectEditorText(page, '=AVERAGE(B1');
     const widthAfterNav = await editor.evaluate(el => el.offsetWidth);
     expect(widthAfterNav).toBeGreaterThan(widthAfterTyping);
 
@@ -131,13 +132,13 @@ test.describe('Editor Resize', () => {
 
     // Add reference via mouse
     await page.locator('[data-id="C3"]').click();
-    await expect(editor).toHaveValue('=AVERAGE(B1,C3');
+    await expectEditorText(page, '=AVERAGE(B1,C3');
     const widthAfterClick = await editor.evaluate(el => el.offsetWidth);
     expect(widthAfterClick).toBeGreaterThan(widthAfterNav);
 
     // Type closing paren
     await page.keyboard.type(')');
-    await expect(editor).toHaveValue('=AVERAGE(B1,C3)');
+    await expectEditorText(page, '=AVERAGE(B1,C3)');
 
     // Verify width expanded throughout
     const finalWidth = await editor.evaluate(el => el.offsetWidth);

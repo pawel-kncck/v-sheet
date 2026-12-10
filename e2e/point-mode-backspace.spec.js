@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { expectEditorText } from './helpers/editor.js';
 
 test.describe('PointMode - Backspace', () => {
   test('backspace deletes characters in PointMode', async ({ page }) => {
@@ -10,17 +11,17 @@ test.describe('PointMode - Backspace', () => {
     await page.keyboard.type('=A1+');
 
     const editor = page.locator('#cell-editor');
-    await expect(editor).toHaveValue('=A1+');
+    await expectEditorText(page, '=A1+');
 
     // When: User presses Backspace to delete the "+"
     await page.keyboard.press('Backspace');
 
     // Then: The "+" should be deleted
-    await expect(editor).toHaveValue('=A1');
+    await expectEditorText(page, '=A1');
 
     // And: User can continue typing
     await page.keyboard.type('-B2');
-    await expect(editor).toHaveValue('=A1-B2');
+    await expectEditorText(page, '=A1-B2');
   });
 
   test('backspace works after typing operator', async ({ page }) => {
@@ -35,21 +36,21 @@ test.describe('PointMode - Backspace', () => {
     await page.keyboard.press('ArrowRight');
 
     const editor = page.locator('#cell-editor');
-    await expect(editor).toHaveValue('=B1');
+    await expectEditorText(page, '=B1');
 
     // Type an operator
     await page.keyboard.type('+');
-    await expect(editor).toHaveValue('=B1+');
+    await expectEditorText(page, '=B1+');
 
     // When: User immediately presses Backspace to undo the operator
     await page.keyboard.press('Backspace');
 
     // Then: The "+" should be deleted
-    await expect(editor).toHaveValue('=B1');
+    await expectEditorText(page, '=B1');
 
     // And: User can type a different operator
     await page.keyboard.type('*');
-    await expect(editor).toHaveValue('=B1*');
+    await expectEditorText(page, '=B1*');
   });
 
   test('backspace deletes cell reference character by character', async ({ page }) => {
@@ -61,18 +62,18 @@ test.describe('PointMode - Backspace', () => {
     await page.keyboard.type('=B10');
 
     const editor = page.locator('#cell-editor');
-    await expect(editor).toHaveValue('=B10');
+    await expectEditorText(page, '=B10');
 
     // When: User presses Backspace twice
     await page.keyboard.press('Backspace');
-    await expect(editor).toHaveValue('=B1');
+    await expectEditorText(page, '=B1');
 
     await page.keyboard.press('Backspace');
-    await expect(editor).toHaveValue('=B');
+    await expectEditorText(page, '=B');
 
     // Then: User can type new reference
     await page.keyboard.type('2');
-    await expect(editor).toHaveValue('=B2');
+    await expectEditorText(page, '=B2');
   });
 
   test('backspace on "=" leaves empty editor', async ({ page }) => {
@@ -84,13 +85,13 @@ test.describe('PointMode - Backspace', () => {
     await page.keyboard.type('=');
 
     const editor = page.locator('#cell-editor');
-    await expect(editor).toHaveValue('=');
+    await expectEditorText(page, '=');
 
     // When: User presses Backspace to delete "="
     await page.keyboard.press('Backspace');
 
     // Then: Editor should have empty value (browser behavior)
-    await expect(editor).toHaveValue('');
+    await expectEditorText(page, '');
 
     // And: User can press Escape to cancel
     await page.keyboard.press('Escape');

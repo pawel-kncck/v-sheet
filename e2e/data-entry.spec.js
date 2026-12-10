@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { expectEditorText } from './helpers/editor.js';
 
 test.describe('Data Entry Test Scenarios', () => {
   test.beforeEach(async ({ page }) => {
@@ -140,7 +141,7 @@ test.describe('Data Entry Test Scenarios', () => {
     // Then
     // During editing, content is in the editor, not the cell div
     const editor = page.locator('#cell-editor');
-    await expect(editor).toHaveValue('Hel');
+    await expectEditorText(page, 'Hel');
     await expect(page.locator('#formula-input')).toHaveValue('Hel');
     await expect(page.locator('#status-mode-value')).toHaveText('Enter');
   });
@@ -156,7 +157,7 @@ test.describe('Data Entry Test Scenarios', () => {
     // Then
     // During editing, content is in the editor, not the cell div
     const editor = page.locator('#cell-editor');
-    await expect(editor).toHaveValue('Tes');
+    await expectEditorText(page, 'Tes');
   });
 
   // ===== Scenario Group: Escape Cancels Entry =====
@@ -211,7 +212,7 @@ test.describe('Data Entry Test Scenarios', () => {
     // Should insert in middle: HelXlo
     // During editing, content is in the editor
     const editor = page.locator('#cell-editor');
-    await expect(editor).toHaveValue('HelXlo');
+    await expectEditorText(page, 'HelXlo');
   });
 
   // ===== Scenario Group: Numeric Data Entry =====

@@ -12,13 +12,13 @@ env/
 ENV/
 .venv
 
-# Data files
-data/
+# Runtime data (spreadsheet JSON files and metadata written by the server;
+# override the location with VSHEET_DATA_DIR)
+/data/
+
+# Local-only docs
 docs/md
 docs/code-cleanup
-*.json
-!package.json
-!package-lock.json
 
 # IDE
 .vscode/
@@ -40,3 +40,6 @@ node_modules/
 /test-results/
 /playwright-report/
 /playwright/.cache/
+
+# Vitest coverage (npm run test:coverage)
+/coverage/
