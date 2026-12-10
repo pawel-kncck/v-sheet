@@ -23,7 +23,9 @@ class TopBarMenu {
         items: [
           { id: 'new', label: 'New', action: () => console.log('Menu action: New') },
           { id: 'open', label: 'Open', action: () => console.log('Menu action: Open') },
-          { id: 'delete', label: 'Delete', action: () => console.log('Menu action: Delete') }
+          { id: 'delete', label: 'Delete', action: () => console.log('Menu action: Delete') },
+          { id: 'import-csv', label: 'Import CSV…', action: () => this.spreadsheet?.csvController?.openImportDialog() },
+          { id: 'export-csv', label: 'Download as CSV', action: () => this.spreadsheet?.csvController?.exportCsv() }
         ]
       },
       {
@@ -43,6 +45,28 @@ class TopBarMenu {
         items: [
           { id: 'bold', label: 'Bold', action: () => console.log('Menu action: Bold') },
           { id: 'italic', label: 'Italic', action: () => console.log('Menu action: Italic') }
+        ]
+      },
+      {
+        id: 'data',
+        label: 'Data',
+        items: [
+          // Sorts the selected range by the active cell's column
+          { id: 'sort-asc', label: 'Sort range A → Z', action: () => this.spreadsheet.sortSelection('asc') },
+          { id: 'sort-desc', label: 'Sort range Z → A', action: () => this.spreadsheet.sortSelection('desc') }
+        ]
+      },
+      {
+        id: 'insert',
+        label: 'Insert',
+        items: [
+          // Insert/delete rows & columns relative to the current selection
+          { id: 'insert-row-above', label: 'Insert row above', action: () => this.spreadsheet?.insertDelete('insert', 'row', 'before') },
+          { id: 'insert-row-below', label: 'Insert row below', action: () => this.spreadsheet?.insertDelete('insert', 'row', 'after') },
+          { id: 'insert-col-left', label: 'Insert column left', action: () => this.spreadsheet?.insertDelete('insert', 'col', 'before') },
+          { id: 'insert-col-right', label: 'Insert column right', action: () => this.spreadsheet?.insertDelete('insert', 'col', 'after') },
+          { id: 'delete-row', label: 'Delete row', action: () => this.spreadsheet?.insertDelete('delete', 'row') },
+          { id: 'delete-col', label: 'Delete column', action: () => this.spreadsheet?.insertDelete('delete', 'col') }
         ]
       }
     ];

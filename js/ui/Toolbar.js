@@ -1,4 +1,5 @@
 import { Logger } from '../engine/utils/Logger.js';
+import { adjustDecimals } from './NumberFormatter.js';
 
 export class Toolbar {
   constructor(container, spreadsheet) {
@@ -113,6 +114,51 @@ export class Toolbar {
         action: () => this.spreadsheet.applyRangeFormat({ align: { h: 'left' } })
       },
       // ... (Center/Right align buttons) ...
+
+      { type: 'separator' },
+      // --- NUMBER FORMATS (text-label buttons; see js/ui/NumberFormatter.js) ---
+      {
+        type: 'button',
+        id: 'numfmt-general',
+        label: '123',
+        tooltip: 'Format: General',
+        action: () => this.spreadsheet.applyRangeFormat({ numberFormat: { type: 'general' } })
+      },
+      {
+        type: 'button',
+        id: 'numfmt-number',
+        label: '0.00',
+        tooltip: 'Format: Number',
+        action: () => this.spreadsheet.applyRangeFormat({ numberFormat: { type: 'number', decimals: 2, thousands: true } })
+      },
+      {
+        type: 'button',
+        id: 'numfmt-percent',
+        label: '%',
+        tooltip: 'Format: Percent',
+        action: () => this.spreadsheet.applyRangeFormat({ numberFormat: { type: 'percent', decimals: 2 } })
+      },
+      {
+        type: 'button',
+        id: 'numfmt-currency',
+        label: '$',
+        tooltip: 'Format: Currency',
+        action: () => this.spreadsheet.applyRangeFormat({ numberFormat: { type: 'currency', decimals: 2, symbol: '$' } })
+      },
+      {
+        type: 'button',
+        id: 'numfmt-dec-decimals',
+        label: '.0←',
+        tooltip: 'Decrease decimal places',
+        action: () => this._adjustDecimals(-1)
+      },
+      {
+        type: 'button',
+        id: 'numfmt-inc-decimals',
+        label: '.00→',
+        tooltip: 'Increase decimal places',
+        action: () => this._adjustDecimals(1)
+      },
     ];
 
     this.render();
@@ -222,11 +268,16 @@ export class Toolbar {
       btn.dataset.id = item.id;
       btn.title = item.tooltip || '';
       
-      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      svg.setAttribute('viewBox', '0 0 24 24');
-      svg.innerHTML = item.icon;
-      
-      btn.appendChild(svg);
+      if (item.label) {
+        // Text-label button (e.g. number format controls)
+        btn.textContent = item.label;
+        btn.classList.add('toolbar-btn-text');
+      } else {
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.innerHTML = item.icon;
+        btn.appendChild(svg);
+      }
 
       btn.addEventListener('click', (e) => {
         if (item.action) item.action(e);
@@ -248,6 +299,16 @@ export class Toolbar {
    * @param {Object} style - Current effective style with font properties
    * @param {boolean} disabled - Whether formatting should be disabled (e.g., in Point mode)
    */
+  /**
+   * Increase/decrease decimals based on the active cell's current number format.
+   * @private
+   */
+  _adjustDecimals(delta) {
+    const cellId = this.spreadsheet.selectionManager?.getActiveCellId();
+    const current = cellId ? this.spreadsheet.fileManager?.getCellStyle(cellId)?.numberFormat : null;
+    this.spreadsheet.applyRangeFormat({ numberFormat: adjustDecimals(current, delta) });
+  }
+
   updateState(style, disabled = false) {
     const boldBtn = this._buttons['bold'];
     const italicBtn = this._buttons['italic'];
