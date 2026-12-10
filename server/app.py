@@ -10,7 +10,7 @@ app = Flask(__name__)
 CORS(app)
 
 # Configuration
-DATA_DIR = Path(__file__).parent.parent / 'data'
+DATA_DIR = Path(os.environ.get('VSHEET_DATA_DIR') or Path(__file__).parent.parent / 'data')
 FILES_DIR = DATA_DIR / 'files'
 METADATA_FILE = DATA_DIR / 'metadata.json'
 
@@ -261,5 +261,7 @@ def serve_test():
 if __name__ == '__main__':
     print(f"Data directory: {DATA_DIR}")
     print(f"Files will be stored in: {FILES_DIR}")
-    print("Starting Flask server on http://localhost:5000")
-    app.run(debug=True, port=5000)
+    port = int(os.environ.get('PORT', '5000'))
+    debug = os.environ.get('FLASK_DEBUG', '1') == '1'
+    print(f"Starting Flask server on http://localhost:{port}")
+    app.run(debug=debug, port=port)

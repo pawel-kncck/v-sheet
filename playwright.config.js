@@ -1,36 +1,46 @@
 import { defineConfig } from '@playwright/test';
+import { existsSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+// Port and interpreter are overridable so several runs can coexist
+// (E2E_PORT) and so CI does not need a ./venv (E2E_PYTHON).
+const port = process.env.E2E_PORT || '5000';
+const python =
+  process.env.E2E_PYTHON ||
+  (existsSync('./venv/bin/python') ? './venv/bin/python' : 'python3');
+
+// Each run gets a throwaway data directory so tests never touch real files.
+// The config is re-evaluated in worker processes, so the path is pinned in
+// the environment the first time it is computed.
+if (!process.env.E2E_DATA_DIR) {
+  process.env.E2E_DATA_DIR = mkdtempSync(join(tmpdir(), 'v-sheet-e2e-'));
+}
 
 export default defineConfig({
-  // Directory where your E2E tests will live
   testDir: './e2e',
 
-  // Use 'dot' reporter for CI, 'list' for local
   reporter: process.env.CI ? 'dot' : 'list',
 
-  // Shared settings for all projects
   use: {
-    // Base URL to use in actions like `await page.goto('/')`
-    // This matches the Flask server's default port.
-    baseURL: 'http://127.0.0.1:5000',
-
-    // Collect trace when retrying the failed test
+    baseURL: `http://127.0.0.1:${port}`,
     trace: 'on-first-retry',
+    // Use a pre-installed Chromium when the bundled one is unavailable.
+    launchOptions: process.env.PLAYWRIGHT_CHROMIUM_PATH
+      ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH }
+      : {},
   },
 
-  // This is the magic!
-  // It tells Playwright how to start your backend server.
+  // Starts the Flask backend, which also serves the frontend.
   webServer: {
-    // Command to start the server
-    command: './venv/bin/python server/app.py', //
-
-    // URL to poll to check if the server is ready
-    // We use the /health endpoint defined in app.py
-    url: 'http://localhost:5000/health', //
-
-    // Wait up to 30 seconds for the server to start
+    command: `${python} server/app.py`,
+    url: `http://127.0.0.1:${port}/health`,
     timeout: 30 * 1000,
-
-    // Don't restart the server if it's already running (good for local dev)
     reuseExistingServer: !process.env.CI,
+    env: {
+      PORT: port,
+      FLASK_DEBUG: '0',
+      VSHEET_DATA_DIR: process.env.E2E_DATA_DIR,
+    },
   },
 });
