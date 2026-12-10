@@ -13,6 +13,10 @@ describe('Spreadsheet Integration', () => {
         <div id="row-headers"></div>
         <div id="cell-grid"></div>
       </div>
+      <div id="status-bar-container">
+        <span id="status-mode-value">Ready</span>
+        <span id="status-selection-value">A1</span>
+      </div>
     `);
         global.document = dom.window.document;
         global.window = dom.window;

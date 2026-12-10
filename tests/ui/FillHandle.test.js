@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { FillHandle } from '../../js/ui/FillHandle.js';
 
 describe('FillHandle', () => {
@@ -7,8 +7,15 @@ describe('FillHandle', () => {
   let gridRenderer;
   let onFillComplete;
   let fillHandle;
+  let originalElementFromPoint;
 
   beforeEach(() => {
+    // jsdom does not implement document.elementFromPoint; stub it so drag
+    // logic can run. Default: nothing under the pointer. Tests that need a
+    // cell under the pointer override this mock.
+    originalElementFromPoint = document.elementFromPoint;
+    document.elementFromPoint = vi.fn(() => null);
+
     // Setup DOM
     document.body.innerHTML = '<div id="test-container"></div>';
     container = document.getElementById('test-container');
@@ -32,6 +39,14 @@ describe('FillHandle', () => {
       gridRenderer,
       onFillComplete
     });
+  });
+
+  afterEach(() => {
+    if (originalElementFromPoint === undefined) {
+      delete document.elementFromPoint;
+    } else {
+      document.elementFromPoint = originalElementFromPoint;
+    }
   });
 
   describe('render', () => {
@@ -226,7 +241,9 @@ describe('FillHandle', () => {
       const event = { clientX: 200, clientY: 200 };
       fillHandle.updateDrag(event);
 
-      expect(fillHandle.dragInfo.currentCoords).toBeUndefined();
+      // currentCoords keeps its initial (constructor) value of null
+      expect(fillHandle.dragInfo.currentCoords).toBeNull();
+      expect(document.elementFromPoint).not.toHaveBeenCalled();
     });
 
     it('should update current coordinates', () => {
@@ -237,6 +254,40 @@ describe('FillHandle', () => {
       fillHandle.updateDrag(event);
 
       expect(fillHandle.dragInfo.currentCoords).toEqual({ x: 200, y: 250 });
+      expect(document.elementFromPoint).toHaveBeenCalledWith(200, 250);
+    });
+
+    it('should render preview when hovering a cell outside the source range', () => {
+      fillHandle.isDragging = true;
+      fillHandle.dragInfo = {
+        sourceSelection: { minRow: 1, maxRow: 2, minCol: 0, maxCol: 0 }
+      };
+
+      const hoveredCell = document.createElement('div');
+      hoveredCell.dataset.id = 'A5';
+      document.elementFromPoint.mockReturnValue(hoveredCell);
+      gridRenderer.getCellElementByCoords.mockReturnValue(document.createElement('div'));
+
+      fillHandle.updateDrag({ clientX: 100, clientY: 200 });
+
+      expect(gridRenderer.getCellElementByCoords).toHaveBeenCalledWith(1, 0);
+      expect(gridRenderer.getCellElementByCoords).toHaveBeenCalledWith(5, 0);
+      const preview = container.querySelector('#fill-preview');
+      expect(preview).toBeTruthy();
+      expect(preview.style.display).toBe('block');
+    });
+
+    it('should hide preview when no cell is under the pointer', () => {
+      fillHandle.isDragging = true;
+      fillHandle.dragInfo = {
+        sourceSelection: { minRow: 1, maxRow: 2, minCol: 0, maxCol: 0 }
+      };
+      fillHandle.previewElement = document.createElement('div');
+      fillHandle.previewElement.style.display = 'block';
+
+      fillHandle.updateDrag({ clientX: 100, clientY: 200 });
+
+      expect(fillHandle.previewElement.style.display).toBe('none');
     });
   });
 
@@ -276,7 +327,7 @@ describe('FillHandle', () => {
       };
 
       // Mock elementFromPoint to return null
-      global.document.elementFromPoint = vi.fn(() => null);
+      document.elementFromPoint.mockReturnValue(null);
 
       const event = { clientX: 100, clientY: 100 };
       const result = fillHandle.endDrag(event);
@@ -293,7 +344,7 @@ describe('FillHandle', () => {
       const mockCell = document.createElement('div');
       mockCell.dataset.id = 'A5';
 
-      global.document.elementFromPoint = vi.fn(() => mockCell);
+      document.elementFromPoint.mockReturnValue(mockCell);
 
       const event = { clientX: 100, clientY: 200 };
       const result = fillHandle.endDrag(event);
@@ -313,7 +364,7 @@ describe('FillHandle', () => {
       const mockCell = document.createElement('div');
       mockCell.dataset.id = 'A1';
 
-      global.document.elementFromPoint = vi.fn(() => mockCell);
+      document.elementFromPoint.mockReturnValue(mockCell);
 
       const event = { clientX: 100, clientY: 50 };
       const result = fillHandle.endDrag(event);
@@ -333,7 +384,7 @@ describe('FillHandle', () => {
       const mockCell = document.createElement('div');
       mockCell.dataset.id = 'E1';
 
-      global.document.elementFromPoint = vi.fn(() => mockCell);
+      document.elementFromPoint.mockReturnValue(mockCell);
 
       const event = { clientX: 300, clientY: 100 };
       const result = fillHandle.endDrag(event);
@@ -353,7 +404,7 @@ describe('FillHandle', () => {
       const mockCell = document.createElement('div');
       mockCell.dataset.id = 'A1';
 
-      global.document.elementFromPoint = vi.fn(() => mockCell);
+      document.elementFromPoint.mockReturnValue(mockCell);
 
       const event = { clientX: 50, clientY: 100 };
       const result = fillHandle.endDrag(event);
