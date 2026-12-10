@@ -76,6 +76,17 @@ import { test, expect } from '@playwright/test';
 
 test.describe('Comprehensive Text-Level Formatting Journey', () => {
   // Helper to get cell element
+  // The toolbar renders colour pickers as a wrapper around a hidden native
+  // <input type="color">; the first one is the text colour. The native picker
+  // dialog cannot be driven, so set the value and fire the input event it emits.
+  const pickFontColor = async (page, hex) => {
+    const input = page.locator('.color-picker-btn input[type="color"]').first();
+    await input.evaluate((el, value) => {
+      el.value = value;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }, hex);
+  };
+
   const getCell = (page, cellId) => page.locator(`[data-id="${cellId}"]`);
 
   // Helper to get editor element
@@ -224,21 +235,7 @@ test.describe('Comprehensive Text-Level Formatting Journey', () => {
     await page.keyboard.press('Shift+ArrowRight');
 
     // Step 19: Click font color picker and select red
-    // Open the font color dropdown
-    const fontColorButton = page.locator('button[data-id="fontColor"]');
-    await fontColorButton.click();
-
-    // Select red color from the palette
-    const redColor = page.locator('.color-palette [data-color="#FF0000"], .color-palette [data-color="red"]').first();
-    if (await redColor.isVisible()) {
-      await redColor.click();
-    } else {
-      // Fallback: try input if color picker is different
-      const colorInput = page.locator('input[type="color"]').first();
-      if (await colorInput.isVisible()) {
-        await colorInput.fill('#FF0000');
-      }
-    }
+    await pickFontColor(page, '#ff0000');
 
     // Step 20-21: Commit and verify
     await page.keyboard.press('Enter');
@@ -279,13 +276,7 @@ test.describe('Comprehensive Text-Level Formatting Journey', () => {
     await cellA1.click();
 
     // Step 30: Apply blue color via font color picker
-    const fontColorBtn = page.locator('button[data-id="fontColor"]');
-    await fontColorBtn.click();
-
-    const blueColor = page.locator('.color-palette [data-color="#0000FF"], .color-palette [data-color="blue"]').first();
-    if (await blueColor.isVisible()) {
-      await blueColor.click();
-    }
+    await pickFontColor(page, '#0000ff');
 
     // Step 31-33: Verify all text is now blue (cell-level style)
     // Per spec: applying cell-level formatting in Ready mode clears rich text
