@@ -1,0 +1,119 @@
+{
+  "schema": 1,
+  "caseId": "FRM-POINT-005",
+  "run": 2,
+  "startedAt": "2026-12-11T10:46:49.175Z",
+  "steps": [
+    {
+      "do": "key",
+      "key": "Escape",
+      "why": "cancel any open edit"
+    },
+    {
+      "do": "click",
+      "target": "H11",
+      "why": "change selection to clear the pointing origin"
+    },
+    {
+      "do": "click",
+      "target": "C3",
+      "why": "given.active"
+    },
+    {
+      "do": "snapshot",
+      "as": "ready"
+    },
+    {
+      "do": "type",
+      "text": "=SUM(A1,",
+      "why": "given.editor"
+    },
+    {
+      "do": "pause",
+      "ms": 250
+    },
+    {
+      "do": "snapshot",
+      "as": "before"
+    },
+    {
+      "do": "screenshot",
+      "as": "before"
+    },
+    {
+      "do": "key",
+      "key": "ArrowUp",
+      "why": "when[0]"
+    },
+    {
+      "do": "pause",
+      "ms": 400
+    },
+    {
+      "do": "snapshot",
+      "as": "after"
+    },
+    {
+      "do": "screenshot",
+      "as": "after"
+    }
+  ],
+  "ready": {
+    "nameBox": "C3",
+    "editor": "\n",
+    "formulaBar": "",
+    "caret": 0,
+    "focus": "cell",
+    "underlined": []
+  },
+  "before": {
+    "nameBox": "C3",
+    "editor": "=SUM(A1,",
+    "formulaBar": "=SUM(A1,",
+    "caret": 8,
+    "focus": "cell",
+    "underlined": []
+  },
+  "after": {
+    "nameBox": "C3",
+    "editor": "=SUM(A1,C2",
+    "formulaBar": "=SUM(A1,C2",
+    "caret": 10,
+    "focus": "cell",
+    "underlined": [
+      "C2"
+    ]
+  },
+  "events": [
+    "+0 keydown =",
+    "+4 input insertText",
+    "+4 keyup =",
+    "+4 keydown S",
+    "+4 input insertText",
+    "+4 keyup S",
+    "+4 keydown U",
+    "+5 input insertText",
+    "+5 keyup U",
+    "+5 keydown M",
+    "+5 input insertText",
+    "+5 keyup M",
+    "+5 keydown (",
+    "+5 input insertText",
+    "+5 keyup (",
+    "+5 keydown A",
+    "+6 input insertText",
+    "+6 keyup A",
+    "+6 keydown 1",
+    "+6 input insertText",
+    "+6 keyup 1",
+    "+6 keydown ,",
+    "+6 input insertText",
+    "+6 keyup ,",
+    "+453 keydown ArrowUp",
+    "+458 keyup ArrowUp"
+  ],
+  "screenshots": {
+    "before": "r2-before.png",
+    "after": "r2-after.png"
+  }
+}

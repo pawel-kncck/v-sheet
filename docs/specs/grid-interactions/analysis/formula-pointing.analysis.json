@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "slice": "formula-pointing",
+  "author": "Claude Fable 5.2",
+  "date": "2026-12-11",
+  "basis": "evidence/runs as of 2026-12-11 (11 runs, cases FRM-POINT-001..005)",
+  "overall": "All five cases behave the same way: ArrowUp after an opening trigger inserts a reference to the cell above the one being edited and leaves the editor open. The ten valid runs agree exactly, field for field. The only exception in this set is a harness fault, not a Sheets behaviour.",
+  "cases": {
+    "FRM-POINT-001": "Run 0 is invalid: the clicks landed on B1 instead of C3 because the browser tool's coordinate scale had not been established in a newly opened tab. It should be discarded, not counted against the rule. It does show something the planned matrix has not covered: with row 1 active, ArrowUp after '=' inserted nothing and left the caret in place. That belongs to the edge cases (group D) and needs its own observation.",
+    "FRM-POINT-004": "The 'before' screenshot shows the function help popup for SUM. It did not capture the arrow key; pointing worked with it open.",
+    "FRM-POINT-005": "Sheets colours A1 and C2 differently and outlines both cells, but only C2 is underlined. The underline, not the outline, is what identifies the reference currently being pointed."
+  },
+  "proposedRules": [
+    "Candidate generalisation, not yet a rule: for any editor text ending in an opening trigger, ArrowUp yields text + the reference one row above the active cell. Supported by 5 of 17 triggers in this evidence set."
+  ]
+}

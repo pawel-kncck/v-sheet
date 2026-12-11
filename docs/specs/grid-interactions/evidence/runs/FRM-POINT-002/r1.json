@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "caseId": "FRM-POINT-002",
+  "run": 1,
+  "startedAt": "2026-12-11T10:46:13.791Z",
+  "steps": [
+    {
+      "do": "key",
+      "key": "Escape",
+      "why": "cancel any open edit"
+    },
+    {
+      "do": "click",
+      "target": "H11",
+      "why": "change selection to clear the pointing origin"
+    },
+    {
+      "do": "click",
+      "target": "C3",
+      "why": "given.active"
+    },
+    {
+      "do": "snapshot",
+      "as": "ready"
+    },
+    {
+      "do": "type",
+      "text": "=(",
+      "why": "given.editor"
+    },
+    {
+      "do": "pause",
+      "ms": 250
+    },
+    {
+      "do": "snapshot",
+      "as": "before"
+    },
+    {
+      "do": "screenshot",
+      "as": "before"
+    },
+    {
+      "do": "key",
+      "key": "ArrowUp",
+      "why": "when[0]"
+    },
+    {
+      "do": "pause",
+      "ms": 400
+    },
+    {
+      "do": "snapshot",
+      "as": "after"
+    },
+    {
+      "do": "screenshot",
+      "as": "after"
+    }
+  ],
+  "ready": {
+    "nameBox": "C3",
+    "editor": "\n",
+    "formulaBar": "",
+    "caret": 0,
+    "focus": "cell",
+    "underlined": []
+  },
+  "before": {
+    "nameBox": "C3",
+    "editor": "=(",
+    "formulaBar": "=(",
+    "caret": 2,
+    "focus": "cell",
+    "underlined": []
+  },
+  "after": {
+    "nameBox": "C3",
+    "editor": "=(C2",
+    "formulaBar": "=(C2",
+    "caret": 4,
+    "focus": "cell",
+    "underlined": [
+      "C2"
+    ]
+  },
+  "events": [
+    "+0 keydown =",
+    "+4 input insertText",
+    "+4 keyup =",
+    "+4 keydown (",
+    "+4 input insertText",
+    "+5 keyup (",
+    "+454 keydown ArrowUp",
+    "+459 keyup ArrowUp"
+  ],
+  "screenshots": {
+    "before": "r1-before.png",
+    "after": "r1-after.png"
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "caseId": "FRM-POINT-004",
+  "run": 1,
+  "startedAt": "2026-12-11T10:46:16.208Z",
+  "steps": [
+    {
+      "do": "key",
+      "key": "Escape",
+      "why": "cancel any open edit"
+    },
+    {
+      "do": "click",
+      "target": "H11",
+      "why": "change selection to clear the pointing origin"
+    },
+    {
+      "do": "click",
+      "target": "C3",
+      "why": "given.active"
+    },
+    {
+      "do": "snapshot",
+      "as": "ready"
+    },
+    {
+      "do": "type",
+      "text": "=SUM(",
+      "why": "given.editor"
+    },
+    {
+      "do": "pause",
+      "ms": 250
+    },
+    {
+      "do": "snapshot",
+      "as": "before"
+    },
+    {
+      "do": "screenshot",
+      "as": "before"
+    },
+    {
+      "do": "key",
+      "key": "ArrowUp",
+      "why": "when[0]"
+    },
+    {
+      "do": "pause",
+      "ms": 400
+    },
+    {
+      "do": "snapshot",
+      "as": "after"
+    },
+    {
+      "do": "screenshot",
+      "as": "after"
+    }
+  ],
+  "ready": {
+    "nameBox": "C3",
+    "editor": "\n",
+    "formulaBar": "",
+    "caret": 0,
+    "focus": "cell",
+    "underlined": []
+  },
+  "before": {
+    "nameBox": "C3",
+    "editor": "=SUM(",
+    "formulaBar": "=SUM(",
+    "caret": 5,
+    "focus": "cell",
+    "underlined": []
+  },
+  "after": {
+    "nameBox": "C3",
+    "editor": "=SUM(C2",
+    "formulaBar": "=SUM(C2",
+    "caret": 7,
+    "focus": "cell",
+    "underlined": [
+      "C2"
+    ]
+  },
+  "events": [
+    "+0 keydown =",
+    "+3 input insertText",
+    "+3 keyup =",
+    "+3 keydown S",
+    "+3 input insertText",
+    "+4 keyup S",
+    "+4 keydown U",
+    "+4 input insertText",
+    "+4 keyup U",
+    "+4 keydown M",
+    "+4 input insertText",
+    "+4 keyup M",
+    "+5 keydown (",
+    "+5 input insertText",
+    "+5 keyup (",
+    "+455 keydown ArrowUp",
+    "+461 keyup ArrowUp"
+  ],
+  "screenshots": {
+    "before": "r1-before.png",
+    "after": "r1-after.png"
+  }
+}

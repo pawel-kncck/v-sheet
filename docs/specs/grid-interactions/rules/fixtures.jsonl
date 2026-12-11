@@ -1,0 +1,1 @@
+{"id": "base", "notes": "Cells not listed are empty. Observed 2026-12-10 and 2026-12-11.", "cells": {"A1": {"input": "1", "display": "1"}, "A2": {"input": "2", "display": "2"}, "A3": {"input": "3", "display": "3"}, "E3": {"input": "5", "display": "5"}, "F3": {"input": "6", "display": "6"}, "C6": {"input": "7", "display": "7"}, "C7": {"input": "8", "display": "8"}}}

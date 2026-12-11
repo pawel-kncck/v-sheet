@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "date": "2026-12-11",
+  "target": "google-sheets",
+  "platform": "mac",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "locale": "en-GB",
+  "viewport": [
+    1920,
+    992
+  ],
+  "runner": "claude-in-chrome, driven step by step; run logs transcribed from page reader output",
+  "fixture": {
+    "A1": "1",
+    "A2": "2",
+    "A3": "3",
+    "E3": "5",
+    "F3": "6",
+    "C6": "7",
+    "C7": "8"
+  },
+  "screenshotRegion": "zoom of viewport region (0,90)-(760,250) in a 1518x784 frame, scale 0.6"
+}

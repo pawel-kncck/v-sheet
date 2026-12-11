@@ -41,6 +41,23 @@ Google Sheets in Chrome, locale en-GB).
    FRM-POINT-057/058 is inserted but not underlined in the editor, unlike every
    other pointed reference. Recorded in `notes` only.
 
+### Format changes made on 2026-12-11
+
+Applied to all 89 rules and to the brief.
+
+- **`given.setup` added.** The rule now records the inputs that produced the
+  starting state, so typed text can be told apart from pasted text, and a
+  reference pointed by keyboard from one pointed by mouse. For FRM-POINT-064..087
+  and 089 the setup was reconstructed from the session notes, not re-observed.
+- **`given.cells` replaced by `given.fixture`.** The same seven cells were
+  repeated in every rule. They now live once in `rules/fixtures.jsonl`.
+- **Cell contents are `{input, display}`.** The old format held only the entered
+  text, so a cell showing `#ERROR!` or a computed value could not be asserted.
+  Fixtures and `then.cells` use the same shape.
+
+Still to do: `mode` is written with v-sheet names and inferred by the observer.
+It needs a stated procedure for inferring it from test results alone.
+
 ## Observation protocol: what had to change
 
 1. **Reset must change the selection.** "Click the active cell and press Escape"

@@ -33,12 +33,13 @@ One rule per line in `docs/specs/grid-interactions/rules/<slice>.jsonl`:
   "id": "FRM-POINT-012",
   "slice": "formula-pointing",
   "given": {
+    "fixture": "base",
+    "setup": [{ "type": "=SUM(" }],
     "mode": "formula",
     "active": "C3",
     "selection": ["C3"],
     "editor": "=SUM(",
-    "caret": 5,
-    "cells": { "A1": "1", "A2": "2" }
+    "caret": 5
   },
   "when": [{ "key": "ArrowUp" }, { "key": "ArrowUp", "shift": true }],
   "then": {
@@ -57,7 +58,18 @@ One rule per line in `docs/specs/grid-interactions/rules/<slice>.jsonl`:
 
 Field rules:
 
-- **`given`** is the full starting state. Include only cells that matter in `cells`.
+- **`given`** is the full starting state.
+  - **`fixture`** names the sheet contents before the test, defined once in
+    `rules/fixtures.jsonl`. Cells the fixture does not list are empty.
+  - **`setup`** is the ordered list of inputs that produced the starting state,
+    beginning from ready mode with `active` selected. It uses the same vocabulary
+    as `when`. It records how the editor text got there: `{ "type": "=A1" }` means
+    one keystroke per character, `{ "paste": "=A1" }` means a paste. The other
+    `given` fields describe the state the setup must have reached.
+- **Cell contents** have one format everywhere, in fixtures (before the test) and
+  in `then.cells` (after it): `"C3": { "input": "=A1+A2", "display": "3" }`.
+  `input` is what the cell holds, as the formula bar shows it; `display` is what
+  the grid shows. `then.cells` lists only cells that changed.
 - **`when`** is an ordered list of inputs. Keys use `KeyboardEvent.key` names with
   boolean `ctrl`, `shift`, `alt`, `meta`. Use `"mod": true` for Cmd on macOS and
   Ctrl elsewhere. Mouse inputs are
