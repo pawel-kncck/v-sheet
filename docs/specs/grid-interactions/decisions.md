@@ -46,9 +46,14 @@ Google Sheets in Chrome, locale en-GB).
 1. **Reset must change the selection.** "Click the active cell and press Escape"
    does not clear the pointing origin. Used instead: Escape, click a far cell
    (H11), click the active cell.
-2. **Wait about one second after typing before the next input.** Without the
-   pause an arrow sent straight after `=` moved the caret instead of pointing.
-   This looks like an artefact of automated input, not behaviour to copy.
+2. **Leave a gap after the keystroke that opens the editor.** An arrow whose
+   keydown arrives about 7 ms after the first typed character moves the caret
+   instead of pointing; at 33 ms and above it points. Only the first character
+   matters: once the editor is open, an arrow 9 ms after a typed `+` or `(`
+   points normally. No person types that fast, so this is an artefact of
+   automated input, not behaviour to copy. The pilot used a 1 second pause,
+   which was far more than needed; 50 ms is enough. (Measured 2026-12-11 with a
+   key event log: 3 failing and 8 passing runs.)
 3. **The sheet was not cleared between rules.** Escape leaves the fixture intact,
    so the fixture was entered once and only the edited cell was cleared after
    rules that commit.
